@@ -1,10 +1,12 @@
 import {Inject, Injectable} from "@nestjs/common"
 import * as TE from "fp-ts/TaskEither"
 import {
+  AccountValidationError,
   AuditLog,
   Organization,
   UserFactory,
   UserValidationError,
+  AuthenticatedBrowserSession,
   AuthenticatedPlatformSession,
   AuthenticatedEntity,
   AuditLogFactory,
@@ -39,10 +41,17 @@ import {
 import {TRANSACTION_MANAGER_TOKEN, TenantTransactionManager, TransactionError} from "../transaction/interfaces"
 import {PaginationValidationError, validatePagination} from "@utils"
 import {AUDIT_LOG_REPOSITORY_TOKEN, AuditLogRepository} from "../audit-log/interfaces"
+import {AuthService} from "../auth/auth.service"
 import {initialOrganizationPlanTier} from "./organization-plan"
 
 export type OrganizationListError =
-  "permission_denied" | PaginationValidationError | RepositoryDependencyError | OrganizationSummaryValidationError
+  | "permission_denied"
+  | "account_not_found"
+  | AccountValidationError
+  | BoundaryError
+  | PaginationValidationError
+  | RepositoryDependencyError
+  | OrganizationSummaryValidationError
 export type OrganizationCreateError =
   | MutationError
   | OrganizationValidationError
@@ -77,7 +86,8 @@ export class OrganizationService {
     @Inject(ConfigProvider) configProvider: ConfigProvider,
     @Inject(LIFECYCLE_REPOSITORY_TOKEN) private readonly lifecycleRepo: LifecycleRepository,
     @Inject(AUDIT_LOG_REPOSITORY_TOKEN) private readonly auditLogRepo: AuditLogRepository,
-    @Inject(MEMBERSHIP_REPOSITORY_TOKEN) private readonly membershipRepo: MembershipRepository
+    @Inject(MEMBERSHIP_REPOSITORY_TOKEN) private readonly membershipRepo: MembershipRepository,
+    private readonly authService: AuthService
   ) {
     this.deploymentEdition = configProvider.deploymentEdition
   }
@@ -136,7 +146,7 @@ export class OrganizationService {
   }
 
   listOrganizationsForAccount(
-    session: AuthenticatedPlatformSession,
+    session: AuthenticatedBrowserSession,
     page = 1,
     limit = 20
   ): TE.TaskEither<
@@ -148,11 +158,16 @@ export class OrganizationService {
       readonly limit: number
     }
   > {
-    if (session.account.status !== "active") return TE.left("permission_denied")
     return pipe(
-      TE.fromEither(validatePagination(page, limit)),
-      TE.chainW(pagination =>
-        this.discovery.listOrganizationsForAccount(session.account.id, pagination.page, pagination.limit)
+      this.authService.getOwnAccount(session),
+      TE.filterOrElseW(
+        account => account.status === "active",
+        () => "permission_denied" as const
+      ),
+      TE.bindTo("account"),
+      TE.bindW("pagination", () => TE.fromEither(validatePagination(page, limit))),
+      TE.chainW(({account, pagination}) =>
+        this.discovery.listOrganizationsForAccount(account.id, pagination.page, pagination.limit)
       ),
       TE.map(result => ({...result, page, limit}))
     )

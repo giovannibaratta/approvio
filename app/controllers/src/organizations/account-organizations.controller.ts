@@ -4,8 +4,8 @@ import {
   validateOrganizationCreate,
   validateSharedListParams
 } from "@approvio/api"
-import {GetPlatformSession} from "@app/auth"
-import {AuthenticatedPlatformSession} from "@domain"
+import {GetBrowserSession, GetPlatformSession} from "@app/auth"
+import {AuthenticatedBrowserSession, AuthenticatedPlatformSession} from "@domain"
 import {Body, Controller, Get, HttpCode, HttpStatus, Post, Query} from "@nestjs/common"
 import {OrganizationService} from "@services"
 import {isLeft} from "fp-ts/Either"
@@ -25,7 +25,7 @@ export class AccountOrganizationsController {
   @Get()
   @HttpCode(HttpStatus.OK)
   async listAccountOrganizations(
-    @GetPlatformSession() session: AuthenticatedPlatformSession,
+    @GetBrowserSession() session: AuthenticatedBrowserSession,
     @Query("page") pageValue?: string,
     @Query("limit") limitValue?: string
   ): Promise<OrganizationList> {
