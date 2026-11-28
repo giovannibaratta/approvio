@@ -1,10 +1,11 @@
-import {Agent, AgentFactory, AgentValidationError, User, UserFactory, UserValidationError, Versioned} from "@domain"
+import {Agent, AgentFactory, AgentValidationError, User, UserFactory, UserValidationError} from "@domain"
 import {Agent as PrismaAgent, Prisma, User as PrismaUser} from "@prisma/client"
 import * as E from "fp-ts/Either"
 import {Either} from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
 import {UnconstrainedBoundRole} from "@domain"
 import {AgentKeyDecodeError} from "@services"
+import type {Versioned} from "@services/versioned"
 
 export async function persistExistingUserRaceConditionFree(
   tx: Pick<Prisma.TransactionClient, "user">,

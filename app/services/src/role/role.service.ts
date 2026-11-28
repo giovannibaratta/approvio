@@ -205,14 +205,14 @@ export class RoleService {
             )
           )
         ),
-        TE.bindW("updatedUser", ({targetUser, boundRolesToAssign}) =>
-          TE.fromEither(UserFactory.assignRoles(targetUser, boundRolesToAssign))
+        TE.bindW("updatedUser", ({targetUser: {occ: _occ, ...user}, boundRolesToAssign}) =>
+          TE.fromEither(UserFactory.assignRoles(user, boundRolesToAssign))
         ),
         TE.chainFirstW(({targetUser, updatedUser}) => checkQuota(targetUser, updatedUser)),
         TE.bindW("actor", ({request}) => TE.right(extractActorDetails(request.requestor))),
-        TE.bindW("persistedUser", ({updatedUser, actor, newRolesOnly}) =>
+        TE.bindW("persistedUser", ({updatedUser, targetUser, actor, newRolesOnly}) =>
           pipe(
-            this.userRoleRepo.updateUser(request.context, updatedUser),
+            this.userRoleRepo.updateUser(request.context, updatedUser, targetUser.occ),
             TE.chainFirstW(() =>
               this.persistUserRolesAuditLog(request.context, "USER_ROLES_ASSIGNED", request.userId, actor, newRolesOnly)
             )
@@ -353,13 +353,13 @@ export class RoleService {
             )
           )
         ),
-        TE.bindW("updatedUser", ({targetUser, boundRolesToRemove}) =>
-          TE.fromEither(UserFactory.removeRoles(targetUser, boundRolesToRemove))
+        TE.bindW("updatedUser", ({targetUser: {occ: _occ, ...user}, boundRolesToRemove}) =>
+          TE.fromEither(UserFactory.removeRoles(user, boundRolesToRemove))
         ),
         TE.bindW("actor", ({request}) => TE.right(extractActorDetails(request.requestor))),
-        TE.bindW("persistedUser", ({updatedUser, actor, removedRolesOnly}) =>
+        TE.bindW("persistedUser", ({updatedUser, targetUser, actor, removedRolesOnly}) =>
           pipe(
-            this.userRoleRepo.updateUser(request.context, updatedUser),
+            this.userRoleRepo.updateUser(request.context, updatedUser, targetUser.occ),
             TE.chainFirstW(() =>
               this.persistUserRolesAuditLog(
                 request.context,

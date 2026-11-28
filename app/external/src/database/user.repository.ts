@@ -1,7 +1,7 @@
 import {fromPromise, fromEitherPromise} from "./repository-operation"
 import {POSTGRES_BIGINT_LOWER_BOUND} from "./constants"
 import {Injectable, Logger} from "@nestjs/common"
-import {TenantContext, User, UserFactory, UserSummary, UserSummaryValidationError, Versioned} from "@domain"
+import {TenantContext, User, UserFactory, UserSummary, UserSummaryValidationError} from "@domain"
 import {
   ListUsersRepoRequest,
   PaginatedUsersList,
@@ -11,6 +11,7 @@ import {
   UserRepository,
   UserUpdateError
 } from "@services"
+import type {Versioned} from "@services/versioned"
 import {Prisma, User as PrismaUser} from "@prisma/client"
 import * as E from "fp-ts/Either"
 import * as TE from "fp-ts/TaskEither"
@@ -52,11 +53,11 @@ export class UserDbRepository implements UserRepository {
     )
   }
 
-  updateUser(context: TenantContext, user: Versioned<User>): TaskEither<UserUpdateError, Versioned<User>> {
+  updateUser(context: TenantContext, user: User, expectedOcc: bigint): TaskEither<UserUpdateError, Versioned<User>> {
     return fromEitherPromise(
       async () => {
         const updatedUser = await this.dbClient.cx.user.update({
-          where: {id: user.id, organizationId: context.organizationId, occ: user.occ},
+          where: {id: user.id, organizationId: context.organizationId, occ: expectedOcc},
           data: {
             displayName: user.displayName,
             status: user.status,

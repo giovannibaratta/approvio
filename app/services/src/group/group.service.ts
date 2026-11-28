@@ -96,7 +96,7 @@ export class GroupService {
     const createMembership = (user: User) =>
       pipe(MembershipFactory.newMembership({entity: createUserMembershipEntity(user)}), TE.fromEither)
 
-    const addManagePermissions = ({user, group}: {user: Versioned<User>; group: Group}) => {
+    const addManagePermissions = ({user, group}: {user: User; group: Group}) => {
       const manageRole = SystemRole.createGroupManagerRole({
         type: "group",
         organizationId: group.organizationId,
@@ -127,7 +127,7 @@ export class GroupService {
             pipe(
               fetchUser(requestor),
               TE.bindTo("user"),
-              TE.bindW("updatedUser", ({user}) => addManagePermissions({user, group})),
+              TE.bindW("updatedUser", ({user: {occ: _occ, ...user}}) => addManagePermissions({user, group})),
               TE.bindW("membership", ({updatedUser}) => createMembership(updatedUser)),
               TE.chainW(({updatedUser, user, membership}) =>
                 pipe(
