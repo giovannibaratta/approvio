@@ -363,7 +363,6 @@ export function generateErrorResponseForCliInitiate(error: CliAuthError, context
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -629,7 +628,6 @@ export function generateErrorResponseForCliGenerateToken(error: CliAuthError, co
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -895,7 +893,6 @@ export function generateErrorResponseForCliRefreshUserToken(error: CliAuthError,
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -1161,7 +1158,6 @@ export function generateErrorResponseForCliExchangePrivilegeToken(error: CliAuth
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":

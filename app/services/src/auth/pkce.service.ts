@@ -5,6 +5,7 @@ import * as TE from "fp-ts/TaskEither"
 import {pipe} from "fp-ts/function"
 import {PkceData, PkceStorageData, PkceSessionData} from "@domain"
 import {PKCE_SESSION_REPOSITORY_TOKEN, PkceChallenge, PkceError, PkceSessionRepository} from "./interfaces"
+import type {Versioned} from "../versioned"
 
 /**
  * Service for handling PKCE (Proof Key for Code Exchange) operations for OAuth2 authorization code flow.
@@ -82,7 +83,7 @@ export class PkceService {
   retrieveAndConsumePkceData(state: string): TaskEither<PkceError, PkceData> {
     const retrieveSession = () => this.pkceSessionRepository.retrievePkceData(state)
 
-    const validateSessionState = (sessionData: PkceSessionData) => {
+    const validateSessionState = (sessionData: Versioned<PkceSessionData>) => {
       if (sessionData.usedAt) {
         Logger.warn(`PKCE session already used for state: ${state}`)
         return TE.left("pkce_code_already_used" as const)
@@ -97,10 +98,10 @@ export class PkceService {
       return TE.right(sessionData)
     }
 
-    const markSessionAsUsed = (sessionData: PkceSessionData) => {
+    const markSessionAsUsed = ({occ, ...sessionData}: Versioned<PkceSessionData>) => {
       const updatedSession = {...sessionData, usedAt: new Date()}
       return pipe(
-        this.pkceSessionRepository.updatePkceSession(updatedSession, sessionData.occ),
+        this.pkceSessionRepository.updatePkceSession(updatedSession, occ),
         TE.mapLeft(error => (error === "pkce_code_not_found" ? ("pkce_code_concurrency_conflict" as const) : error)),
         TE.map(() => sessionData)
       )

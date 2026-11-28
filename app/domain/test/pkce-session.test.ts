@@ -9,8 +9,7 @@ const metadata = {
   oidcState: "oidc-state",
   providerId: "custom",
   createdAt: new Date(0),
-  expiresAt: new Date(1000),
-  occ: 0n
+  expiresAt: new Date(1000)
 }
 const stepUpTarget = {
   organizationId: "organization-id",

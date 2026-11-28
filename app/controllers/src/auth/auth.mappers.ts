@@ -232,7 +232,6 @@ export function generateErrorResponseForRefreshUserToken(error: RefreshUserToken
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -401,7 +400,6 @@ export function generateErrorResponseForExchangePrivilegeToken(
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -642,7 +640,6 @@ export function generateErrorResponseForRefreshAgentToken(
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":
@@ -767,7 +764,6 @@ export function generateErrorResponseForGenerateToken(error: GenerateTokenError,
     case "pkce_session_invalid_provider_id":
     case "pkce_session_invalid_created_at":
     case "pkce_session_invalid_expires_at":
-    case "pkce_session_invalid_occ":
     case "pkce_session_invalid_used_at":
     case "pkce_session_invalid_flow":
     case "pkce_session_unexpected_step_up_context":

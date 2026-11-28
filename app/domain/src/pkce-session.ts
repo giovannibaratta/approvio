@@ -30,7 +30,7 @@ export interface StepUpPkceData extends PkceDataBase {
 
 export type PkceData = InitialLoginPkceData | InitialCliLoginPkceData | StepUpPkceData
 export type PkceStorageData = PkceData & {readonly createdAt: Date; readonly expiresAt: Date}
-type PkceSessionProps = PkceStorageData & {readonly state: string; readonly occ: bigint; readonly usedAt?: Date}
+type PkceSessionProps = PkceStorageData & {readonly state: string; readonly usedAt?: Date}
 
 declare const _PkceSessionBrand: unique symbol
 export type PkceSessionData = Brand<PkceSessionProps, typeof _PkceSessionBrand>
@@ -44,7 +44,6 @@ export type PkceSessionValidationError =
   | "pkce_session_invalid_provider_id"
   | "pkce_session_invalid_created_at"
   | "pkce_session_invalid_expires_at"
-  | "pkce_session_invalid_occ"
   | "pkce_session_invalid_used_at"
   | "pkce_session_invalid_flow"
   | "pkce_session_unexpected_step_up_context"
@@ -65,7 +64,6 @@ export class PkceSessionFactory {
     if (typeof data.providerId !== "string") return left("pkce_session_invalid_provider_id")
     if (!isValidDate(data.createdAt)) return left("pkce_session_invalid_created_at")
     if (!isValidDate(data.expiresAt)) return left("pkce_session_invalid_expires_at")
-    if (typeof data.occ !== "bigint") return left("pkce_session_invalid_occ")
     if (data.usedAt !== undefined && !isValidDate(data.usedAt)) return left("pkce_session_invalid_used_at")
 
     const metadata = {
@@ -76,7 +74,6 @@ export class PkceSessionFactory {
       providerId: data.providerId,
       createdAt: data.createdAt,
       expiresAt: data.expiresAt,
-      occ: data.occ,
       usedAt: data.usedAt
     }
     if (data.flow === "initial_login" || data.flow === "initial_cli_login") {
