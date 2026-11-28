@@ -2,6 +2,7 @@ import {fromPromise, fromEitherPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
 import {OrganizationSummaryFactory, OrganizationSummaryValidationError, OrgStatus, TenantContext} from "@domain"
 import {OrganizationDirectoryRepository, OrganizationSummary, RepositoryDependencyError} from "@services"
+import type {Versioned} from "@services/versioned"
 import * as TE from "fp-ts/TaskEither"
 import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
@@ -20,7 +21,7 @@ export class OrganizationDirectoryDbRepository implements OrganizationDirectoryR
     context: TenantContext
   ): TE.TaskEither<
     "organization_not_found" | OrganizationSummaryValidationError | RepositoryDependencyError,
-    OrganizationSummary
+    Versioned<OrganizationSummary>
   > {
     return pipe(
       fromPromise(
@@ -28,7 +29,12 @@ export class OrganizationDirectoryDbRepository implements OrganizationDirectoryR
         error => this.mapError(error, "get")
       ),
       chainNullableToLeft("organization_not_found" as const),
-      TE.chainEitherKW(mapOrganization)
+      TE.chainEitherKW(({occ, ...row}) =>
+        pipe(
+          OrganizationSummaryFactory.validate(row),
+          E.map(summary => ({...summary, occ}))
+        )
+      )
     )
   }
 
@@ -61,7 +67,7 @@ export class OrganizationDirectoryDbRepository implements OrganizationDirectoryR
             orderBy: {id: "asc"},
             take: limit
           })
-          return E.traverseArray(mapOrganization)(organizations)
+          return E.traverseArray(row => OrganizationSummaryFactory.validate(row))(organizations)
         }),
       error => this.mapError(error, "list_batch")
     )
@@ -71,14 +77,4 @@ export class OrganizationDirectoryDbRepository implements OrganizationDirectoryR
     Logger.error(`Organization directory repository ${operation} failed`, error)
     return "repository_dependency_error"
   }
-}
-
-function mapOrganization(organization: {
-  id: string
-  slug: string
-  displayName: string
-  status: string
-  occ: bigint
-}): E.Either<OrganizationSummaryValidationError, OrganizationSummary> {
-  return OrganizationSummaryFactory.validate(organization)
 }

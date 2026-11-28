@@ -3,13 +3,13 @@ import {chainNullableToLeft} from "./utils"
 import {pipe} from "fp-ts/function"
 import {Injectable} from "@nestjs/common"
 import {LifecycleRepository, OrganizationSummary} from "@services"
+import type {Versioned} from "@services/versioned"
 import {
   MutationError,
   OrganizationSummaryFactory,
   OrganizationFactory,
   OrganizationValidationError,
   OrganizationSummaryValidationError,
-  Versioned,
   TenantContext
 } from "@domain"
 import * as E from "fp-ts/Either"
@@ -35,7 +35,7 @@ export class LifecycleDbRepository implements LifecycleRepository {
         error => this.mapError(error)
       ),
       chainNullableToLeft("organization_not_found" as const),
-      TE.chainEitherKW(mapOrganization)
+      TE.chainEitherKW(row => OrganizationSummaryFactory.validate(row))
     )
   }
 
@@ -46,7 +46,7 @@ export class LifecycleDbRepository implements LifecycleRepository {
     updatedAt: Date
   ): TE.TaskEither<
     MutationError | OrganizationSummaryValidationError | "repository_dependency_error",
-    OrganizationSummary
+    Versioned<OrganizationSummary>
   > {
     return fromEitherPromise(
       async () => {
@@ -76,8 +76,8 @@ export class LifecycleDbRepository implements LifecycleRepository {
         error => this.mapError(error)
       ),
       chainNullableToLeft("organization_not_found" as const),
-      TE.chainEitherKW(row =>
-        E.map((organization: Organization) => ({...organization, occ: row.occ}))(
+      TE.chainEitherKW(({occ, ...row}) =>
+        E.map((organization: Organization) => ({...organization, occ}))(
           OrganizationFactory.validate({...row, organizationId: row.id, graceUntil: row.graceUntil ?? undefined})
         )
       )
@@ -90,7 +90,7 @@ export class LifecycleDbRepository implements LifecycleRepository {
     organization: Organization
   ): TE.TaskEither<
     MutationError | OrganizationSummaryValidationError | "repository_dependency_error",
-    OrganizationSummary
+    Versioned<OrganizationSummary>
   > {
     return fromEitherPromise(
       async () => {
@@ -117,12 +117,12 @@ export class LifecycleDbRepository implements LifecycleRepository {
   }
 }
 
-function mapOrganization(row: OrganizationRow): E.Either<OrganizationSummaryValidationError, OrganizationSummary> {
-  return OrganizationSummaryFactory.validate({
-    id: row.id,
-    slug: row.slug,
-    displayName: row.displayName,
-    status: row.status,
-    occ: row.occ
-  })
+function mapOrganization({
+  occ,
+  ...row
+}: OrganizationRow): E.Either<OrganizationSummaryValidationError, Versioned<OrganizationSummary>> {
+  return pipe(
+    OrganizationSummaryFactory.validate(row),
+    E.map(summary => ({...summary, occ}))
+  )
 }

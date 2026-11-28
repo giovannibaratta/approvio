@@ -7,8 +7,7 @@ describe("OrganizationSummaryFactory", () => {
     id: uuidv7(),
     slug: "acme-org",
     displayName: "Acme Organization",
-    status: "active",
-    occ: 0n
+    status: "active"
   }
 
   it("brands a valid UUIDv7 string while validating the summary model", () => {

@@ -313,7 +313,6 @@ export function generateErrorResponseForGetOrganization(
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_display_name":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
     case "repository_dependency_error":
       return new ServiceUnavailableException(
         generateErrorPayload("STORAGE_UNAVAILABLE", "Organization lookup is unavailable")
@@ -348,7 +347,6 @@ export function generateErrorResponseForOrganizationMutation(
     case "organization_summary_invalid_id":
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Invalid organization metadata"))
     case "invalid_etag":
       return new PreconditionFailedException(

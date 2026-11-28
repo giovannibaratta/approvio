@@ -82,7 +82,6 @@ export function generateErrorResponseForListAccountOrganizations(error: ListAcco
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_display_name":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
       Logger.error(`Organization discovery failed: ${error}`, "AccountOrganizationsController")
       return new HttpException(
         generateErrorPayload("UNKNOWN_ERROR", "Internal server error"),
@@ -135,7 +134,6 @@ export function generateErrorResponseForCreateOrganization(error: CreateOrganiza
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_display_name":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
     case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
