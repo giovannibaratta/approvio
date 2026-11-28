@@ -60,11 +60,22 @@ export function generateErrorResponseForListAccountOrganizations(error: ListAcco
         generateErrorPayload("INVALID_PAGINATION", "Invalid page or limit"),
         HttpStatus.BAD_REQUEST
       )
+    case "account_not_found":
     case "permission_denied":
       return new HttpException(
         generateErrorPayload("PERMISSION_DENIED", "An active account is required"),
         HttpStatus.FORBIDDEN
       )
+    case "account_malformed_object":
+    case "account_invalid_uuid":
+    case "account_display_name_empty":
+    case "account_display_name_too_long":
+    case "account_invalid_profile_email":
+    case "account_invalid_status":
+    case "account_update_before_create":
+    case "invalid_organization_id":
+    case "tenant_context_required":
+    case "organization_mismatch":
     case "repository_dependency_error":
     case "organization_summary_malformed_object":
     case "organization_summary_invalid_id":
