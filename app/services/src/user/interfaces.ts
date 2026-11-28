@@ -8,10 +8,10 @@ import {
   UserValidationError
 } from "@domain"
 import {AuthorizationError, ConcurrentModificationError, UnknownError} from "@services/error"
-import {Versioned} from "@domain"
 import {TaskEither} from "fp-ts/TaskEither"
 import {GetGroupRepoError} from "../group/interfaces"
 import {TransactionError} from "../transaction/interfaces"
+import type {Versioned} from "../versioned"
 
 export type UserCreateError =
   BoundaryError | "user_already_exists" | AuthorizationError | UserValidationError | UnknownError | "quota_check_error"
@@ -37,7 +37,7 @@ export interface UserRepository {
   createUser(user: User): TaskEither<UserCreateError, User>
   getUserById(context: TenantContext, userId: string): TaskEither<UserGetError, Versioned<User>>
   listUsers(context: TenantContext, params: ListUsersRepoRequest): TaskEither<UserListError, PaginatedUsersList>
-  updateUser(context: TenantContext, user: Versioned<User>): TaskEither<UserUpdateError, Versioned<User>>
+  updateUser(context: TenantContext, user: User, expectedOcc: bigint): TaskEither<UserUpdateError, Versioned<User>>
 }
 
 export interface ListUsersRepoRequest {

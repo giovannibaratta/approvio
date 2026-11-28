@@ -82,10 +82,9 @@ export class SpaceService {
 
     const validateSpace = (req: CreateSpaceRequest) => pipe(req.spaceData, s => SpaceFactory.newSpace(s), TE.fromEither)
 
-    const fetchUser = (requestor: User): TaskEither<CreateSpaceError, Versioned<User>> =>
-      this.userRepo.getUserById(request, requestor.id)
+    const fetchUser = (requestor: User) => this.userRepo.getUserById(request, requestor.id)
 
-    const addManagePermissions = ({user, space}: {user: Versioned<User>; space: Space}) => {
+    const addManagePermissions = ({user, space}: {user: User; space: Space}) => {
       const manageRole = SystemRole.createSpaceManagerRole({
         type: "space",
         spaceId: space.id,
@@ -118,7 +117,7 @@ export class SpaceService {
         pipe(
           fetchUser(requestor),
           TE.bindTo("user"),
-          TE.bindW("updatedUser", ({user}) => addManagePermissions({user, space})),
+          TE.bindW("updatedUser", ({user: {occ: _occ, ...user}}) => addManagePermissions({user, space})),
           TE.chainW(({user, updatedUser}) =>
             pipe(
               persistSpaceWithUserPermissions({space, updatedUser, userOcc: user.occ}),

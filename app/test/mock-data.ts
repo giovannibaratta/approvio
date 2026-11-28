@@ -30,7 +30,7 @@ import {
   WorkflowTemplateFactory
 } from "@domain"
 import {createTestUser} from "./user"
-import {mapToDomainVersionedUser} from "@external/database/shared"
+import {mapUserToDomain} from "@external/database/shared"
 import {isLeft} from "fp-ts/Either"
 
 import {Chance} from "chance"
@@ -681,7 +681,7 @@ export async function createDomainMockUserInDb(
   overrides?: Parameters<typeof createMockUserInDb>[1]
 ): Promise<User> {
   const dbUser = await createMockUserInDb(prisma, overrides)
-  const eitherUser = mapToDomainVersionedUser(dbUser)
+  const eitherUser = mapUserToDomain(dbUser)
   if (isLeft(eitherUser)) throw new Error("Unable to create mock user")
   return eitherUser.right
 }

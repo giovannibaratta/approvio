@@ -3,7 +3,7 @@ import {Either, isLeft, left, right} from "fp-ts/Either"
 
 import {getStringAsEnum, isUUIDv7, PrefixUnion} from "@utils"
 import {MAX_ROLES_PER_ENTITY, RoleFactory, RoleValidationError, UnconstrainedBoundRole} from "./role"
-import {TenantContext, Versioned, isOrganizationId} from "./shared"
+import {TenantContext, isOrganizationId} from "./shared"
 
 export const DISPLAY_NAME_MAX_LENGTH = 255
 
@@ -124,46 +124,30 @@ export class UserFactory {
     return UserFactory.createUserSummary(data)
   }
 
-  static assignRoles(
-    user: Versioned<User>,
-    newRoles: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<UserValidationError, Versioned<User>>
-  static assignRoles(user: User, newRoles: ReadonlyArray<UnconstrainedBoundRole>): Either<UserValidationError, User>
-  static assignRoles(
-    user: User | Versioned<User>,
-    newRoles: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<UserValidationError, User | Versioned<User>> {
+  static assignRoles(user: User, newRoles: ReadonlyArray<UnconstrainedBoundRole>): Either<UserValidationError, User> {
     const roles = RoleFactory.consolidateRoles([...user.roles, ...newRoles])
     if (roles.length > MAX_ROLES_PER_ENTITY) return left("role_total_roles_exceed_maximum")
 
-    return validateRoleUpdate(user, roles)
+    return UserFactory.validate({...user, roles})
   }
 
   /**
    * Creates a new User with specified roles removed
-   * @param user Existing user (can be regular User or Versioned<User>)
+   * @param user Existing user
    * @param rolesToRemove Array of roles to remove (matched by name and scope)
-   * @returns Either validation error or new User/Versioned<User> with roles removed
+   * @returns Either validation error or new User with roles removed
    */
-  static removeRoles(
-    user: Versioned<User>,
-    rolesToRemove: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<UserValidationError, Versioned<User>>
   static removeRoles(
     user: User,
     rolesToRemove: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<UserValidationError, User>
-  static removeRoles(
-    user: User | Versioned<User>,
-    rolesToRemove: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<UserValidationError, User | Versioned<User>> {
+  ): Either<UserValidationError, User> {
     const roles = user.roles.filter(
       existing =>
         !rolesToRemove.some(
           candidate => existing.name === candidate.name && RoleFactory.isSameScope(existing.scope, candidate.scope)
         )
     )
-    return validateRoleUpdate(user, roles)
+    return UserFactory.validate({...user, roles})
   }
 
   static remove(user: User): Either<MembershipTransitionError, User> {
@@ -269,14 +253,6 @@ function validateOrgRole(orgRole: unknown): Either<UserSummaryValidationError, O
   const validatedOrgRole = getStringAsEnum(orgRole, OrgRole)
   if (validatedOrgRole === undefined) return left("user_org_role_invalid")
   return right(validatedOrgRole)
-}
-
-function validateRoleUpdate(
-  user: User | Versioned<User>,
-  roles: ReadonlyArray<UnconstrainedBoundRole>
-): Either<UserValidationError, User | Versioned<User>> {
-  const validation = UserFactory.validate({...user, roles})
-  return isLeft(validation) ? validation : right({...user, roles})
 }
 
 function validateUserIdentity(
