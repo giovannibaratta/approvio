@@ -3,6 +3,7 @@ import {Either} from "fp-ts/Either"
 import {fromPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
 import {PkceError, PkceSessionRepository} from "@services/auth"
+import type {Versioned} from "@services/versioned"
 import * as TE from "fp-ts/TaskEither"
 import {pipe} from "fp-ts/function"
 import {PlatformEncryptionService} from "../kms"
@@ -55,7 +56,7 @@ export class PkceSessionDbRepository implements PkceSessionRepository {
     )
   }
 
-  retrievePkceData(state: string): TE.TaskEither<PkceError, PkceSessionData> {
+  retrievePkceData(state: string): TE.TaskEither<PkceError, Versioned<PkceSessionData>> {
     return pipe(
       fromPromise(
         () => this.dbClient.transactional(tx => tx.pkceSession.findUnique({where: {state}})),
@@ -65,7 +66,8 @@ export class PkceSessionDbRepository implements PkceSessionRepository {
       TE.chainW(session =>
         pipe(
           this.encryptionService.decryptPkce(session.state, session.providerId, session.encCodeVerifier),
-          TE.chainEitherKW(codeVerifier => mapSession(session, codeVerifier))
+          TE.chainEitherKW(codeVerifier => mapSession(session, codeVerifier)),
+          TE.map(data => ({...data, occ: session.occ}))
         )
       )
     )
@@ -141,7 +143,6 @@ function mapSession(session: PkceSession, codeVerifier: string): Either<PkceSess
     providerId: session.providerId,
     createdAt: session.createdAt,
     expiresAt: session.expiresAt,
-    occ: session.occ,
     usedAt: session.usedAt ?? undefined,
     flow: session.flow,
     sessionId: session.sessionId ?? undefined,

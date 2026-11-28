@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {
   UserValidationError,
   StepUpReceiptValidationError,
@@ -118,7 +119,7 @@ export interface PkceChallenge {
 
 export interface PkceSessionRepository {
   storePkceData(state: string, data: PkceStorageData): TaskEither<PkceError, void>
-  retrievePkceData(state: string): TaskEither<PkceError, PkceSessionData>
+  retrievePkceData(state: string): TaskEither<PkceError, Versioned<PkceSessionData>>
   deletePkceData(state: string): TaskEither<PkceError, void>
   updatePkceSession(sessionData: PkceSessionData, occCheck: bigint): TaskEither<PkceError, void>
 }
