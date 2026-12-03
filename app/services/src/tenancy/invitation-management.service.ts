@@ -148,7 +148,9 @@ export class InvitationManagementService {
         this.requireManager(context, requestor),
         TE.bindTo("actor"),
         TE.bindW("invitation", () => this.invitationRepo.getById(context, invitationId)),
-        TE.bindW("revoked", ({actor, invitation}) => TE.fromEither(InvitationFactory.revoke(invitation, actor))),
+        TE.bindW("revoked", ({actor, invitation: {occ: _occ, ...invitation}}) =>
+          TE.fromEither(InvitationFactory.revoke(invitation, actor))
+        ),
         TE.chainFirstW(({invitation, revoked}) => this.invitationRepo.persist(context, revoked, invitation.occ)),
         TE.chainW(({actor}) =>
           this.persistAudit(
@@ -175,7 +177,7 @@ export class InvitationManagementService {
         this.invitationRepo.getById(context, invitationId),
         TE.bindTo("invitation"),
         TE.bindW("inviter", ({invitation}) => this.membershipRepo.getById(context, invitation.inviterUserId)),
-        TE.bindW("accepted", ({invitation, inviter}) =>
+        TE.bindW("accepted", ({invitation: {occ: _occ, ...invitation}, inviter}) =>
           TE.fromEither(InvitationFactory.accept(invitation, account, inviter.membership, token))
         ),
         TE.chainFirstW(() => this.requireActiveOrganization(context)),
