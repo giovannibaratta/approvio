@@ -52,7 +52,7 @@ export type WorkflowActionSlackBaseTaskData = WorkflowActionTaskData & {
 export type WorkflowActionSlackPendingTaskData = WorkflowActionSlackBaseTaskData & WorkflowActionPendingTaskData
 
 export type WorkflowActionSlackCompletedTaskData = WorkflowActionSlackBaseTaskData &
-  WorkflowActionCompletedTaskData & {response?: HttpResponse}
+  WorkflowActionCompletedTaskData & {response: HttpResponse}
 
 export type WorkflowActionSlackErrorTaskData = WorkflowActionSlackBaseTaskData &
   WorkflowActionErrorTaskData & {
@@ -169,12 +169,14 @@ export class WorkflowActionSlackTaskFactory {
       case TaskStatus.FAILED:
         return WorkflowActionSlackTaskFactory.validateWorkflowActionSlackError({
           ...baseSlackTask,
-          status: TaskStatus.FAILED
+          status: TaskStatus.FAILED,
+          ...(hasOwnProperty(dataToBeValidated, "response") ? {response: dataToBeValidated.response} : {})
         })
       case TaskStatus.SUCCEEDED:
         return WorkflowActionSlackTaskFactory.validateWorkflowActionSlackCompleted({
           ...baseSlackTask,
-          status: TaskStatus.SUCCEEDED
+          status: TaskStatus.SUCCEEDED,
+          response: hasOwnProperty(dataToBeValidated, "response") ? dataToBeValidated.response : undefined
         })
     }
   }
@@ -184,9 +186,6 @@ export class WorkflowActionSlackTaskFactory {
       status: TaskStatus.SUCCEEDED
     } & {[key: string]: unknown}
   ): Either<WorkflowActionSlackTaskValidationError, WorkflowActionSlackCompletedTaskData> {
-    if (!hasOwnProperty(dataToBeValidated, "response") || dataToBeValidated.response === undefined)
-      return right(dataToBeValidated)
-
     const responseValidation = validateResponse(dataToBeValidated.response)
     if (isLeft(responseValidation)) return responseValidation
 

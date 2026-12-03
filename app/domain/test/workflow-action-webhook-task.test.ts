@@ -1,6 +1,7 @@
 import {randomOrgId} from "@test/organization-id"
 import {WorkflowActionWebhookTaskFactory} from "../src/workflow-tasks/webhook-task"
 import {TaskStatus} from "../src/workflow-tasks/base"
+import {ResponseBodyStatus} from "../src/http"
 import {WebhookActionHttpMethod} from "../src/workflow-actions"
 
 describe("WorkflowActionWebhookTaskFactory", () => {
@@ -13,9 +14,31 @@ describe("WorkflowActionWebhookTaskFactory", () => {
     retryCount: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
-    occ: 0n,
     status: TaskStatus.READY
   }
+
+  it("retains the response when validating a completed task", () => {
+    // Given
+    const response = {status: 200, bodyStatus: ResponseBodyStatus.OK, body: "delivered"}
+    const data = {...baseTaskData, status: TaskStatus.SUCCEEDED, response}
+
+    // When
+    const result = WorkflowActionWebhookTaskFactory.validate(data)
+
+    // Expect
+    expect(result).toBeRightOf(expect.objectContaining({response}))
+  })
+
+  it("rejects a completed webhook task without an HTTP response", () => {
+    // Given
+    const data = {...baseTaskData, status: TaskStatus.SUCCEEDED}
+
+    // When
+    const result = WorkflowActionWebhookTaskFactory.validate(data)
+
+    // Expect
+    expect(result).toBeLeftOf("workflow_action_webhook_task_response_invalid")
+  })
 
   it("should fail validation if headers contains non-string values", () => {
     // Given
