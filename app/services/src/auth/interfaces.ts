@@ -6,12 +6,10 @@ import {
   SessionValidationError,
   AgentChallenge,
   AgentChallengeCreationError,
-  AgentChallengeDecoratedValidationError,
   AgentChallengeEncryptionError,
   AgentChallengeJwtValidationError,
   AgentChallengeProcessingError,
   AgentChallengeValidationError,
-  DecoratedAgentChallenge,
   AccountRefreshToken,
   AgentRefreshToken,
   DecoratedAccountRefreshToken,
@@ -221,18 +219,18 @@ export interface OidcProvider {
   verifyAssuranceLevel(idToken: string, assuranceLevel: AssuranceLevel, providerId: string): Either<OidcError, void>
 }
 
-export type GetChallengeByNonceError =
-  "agent_challenge_not_found" | AgentChallengeDecoratedValidationError | UnknownError
+export type GetChallengeByNonceError = "agent_challenge_not_found" | AgentChallengeValidationError | UnknownError
 
 export interface AgentChallengeRepository {
   persistChallenge(challenge: AgentChallenge): TaskEither<AgentChallengeCreateError, AgentChallenge>
   getChallengeByNonce(
     context: TenantContext,
     nonce: string
-  ): TaskEither<GetChallengeByNonceError, DecoratedAgentChallenge<{occ: true}>>
+  ): TaskEither<GetChallengeByNonceError, Versioned<AgentChallenge>>
   updateChallenge(
     context: TenantContext,
-    challenge: DecoratedAgentChallenge<{occ: true}>
+    challenge: AgentChallenge,
+    expectedOcc: bigint
   ): TaskEither<AgentChallengeUpdateError, void>
 }
 

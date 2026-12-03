@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {SessionRepositoryError} from "../tenancy/interfaces"
 import {Injectable, Inject, Logger} from "@nestjs/common"
 import {JwtService} from "@nestjs/jwt"
@@ -13,7 +14,6 @@ import {
   Agent,
   AgentChallenge,
   AgentChallengeFactory,
-  DecoratedAgentChallenge,
   Account,
   AccountFactory,
   SessionFactory,
@@ -642,11 +642,11 @@ export class AuthService {
     jwtAssertion: string
   ): TaskEither<AgentTokenError | RefreshTokenCreateError, TokenPair> {
     // Marks the challenge as used in the database to prevent replay attacks
-    const markChallengeAsUsed = (challenge: DecoratedAgentChallenge<{occ: true}>) => {
+    const markChallengeAsUsed = ({occ, ...challenge}: Versioned<AgentChallenge>) => {
       return pipe(
-        AgentChallengeFactory.markAsUsed(challenge, {occ: true}),
+        AgentChallengeFactory.markAsUsed(challenge),
         TE.fromEither,
-        TE.chainW(updatedChallenge => this.challengeRepo.updateChallenge(context, updatedChallenge))
+        TE.chainW(updatedChallenge => this.challengeRepo.updateChallenge(context, updatedChallenge, occ))
       )
     }
 
