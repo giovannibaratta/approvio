@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {TaskEither} from "fp-ts/TaskEither"
 import {
   Account,
@@ -6,7 +7,6 @@ import {
   BoundaryError,
   Invitation,
   InvitationValidationError,
-  Versioned,
   MutationError,
   Organization,
   OrganizationSummary,
@@ -109,7 +109,7 @@ export interface OrganizationDirectoryRepository {
     context: TenantContext
   ): TaskEither<
     BoundaryError | "organization_not_found" | OrganizationSummaryValidationError | RepositoryDependencyError,
-    OrganizationSummary
+    Versioned<OrganizationSummary>
   >
 
   /** Highest organization ID in database order; undefined when no organization matches status. */
@@ -220,7 +220,10 @@ export interface LifecycleRepository {
     expectedVersion: bigint,
     displayName: string,
     updatedAt: Date
-  ): TaskEither<MutationError | OrganizationSummaryValidationError | RepositoryDependencyError, OrganizationSummary>
+  ): TaskEither<
+    MutationError | OrganizationSummaryValidationError | RepositoryDependencyError,
+    Versioned<OrganizationSummary>
+  >
   get(
     context: TenantContext
   ): TaskEither<MutationError | RepositoryDependencyError | OrganizationValidationError, Versioned<Organization>>
@@ -228,6 +231,9 @@ export interface LifecycleRepository {
     context: TenantContext,
     expectedVersion: bigint,
     organization: Organization
-  ): TaskEither<MutationError | OrganizationSummaryValidationError | RepositoryDependencyError, OrganizationSummary>
+  ): TaskEither<
+    MutationError | OrganizationSummaryValidationError | RepositoryDependencyError,
+    Versioned<OrganizationSummary>
+  >
 }
 export const LIFECYCLE_REPOSITORY_TOKEN = "LIFECYCLE_REPOSITORY_TOKEN"

@@ -31,7 +31,6 @@ export function mapOrganizationAdmissionError(error: OrganizationAdmissionError)
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_display_name":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
       Logger.error(`Organization admission failed: ${error}`)
       return new HttpException(
         generateErrorPayload("UNKNOWN_ERROR", "Invalid stored organization metadata"),

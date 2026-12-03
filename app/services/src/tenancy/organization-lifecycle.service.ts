@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {
   OrganizationSummaryValidationError,
   OrganizationFactory,
@@ -61,7 +62,7 @@ export class OrganizationLifecycleService {
     context: TenantContext,
     requestor: AuthenticatedEntity,
     expectedVersion: bigint
-  ): TE.TaskEither<OrganizationLifecycleError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationLifecycleError, Versioned<OrganizationSummary>> {
     return this.transition(context, requestor, expectedVersion, {status: "suspended", reason: "owner_requested"})
   }
 
@@ -69,7 +70,7 @@ export class OrganizationLifecycleService {
     context: TenantContext,
     requestor: AuthenticatedEntity,
     expectedVersion: bigint
-  ): TE.TaskEither<OrganizationLifecycleError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationLifecycleError, Versioned<OrganizationSummary>> {
     return this.txManager.execute(context, () =>
       pipe(
         this.requireActiveOwner(context, requestor),
@@ -87,7 +88,7 @@ export class OrganizationLifecycleService {
     context: TenantContext,
     requestor: AuthenticatedEntity,
     expectedVersion: bigint
-  ): TE.TaskEither<OrganizationLifecycleError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationLifecycleError, Versioned<OrganizationSummary>> {
     return this.txManager.execute(context, () =>
       pipe(
         this.requireActiveOwner(context, requestor),
@@ -95,7 +96,9 @@ export class OrganizationLifecycleService {
         TE.chainFirstW(({owner}) => this.validateAndConsumeDeletionStepUp(context, owner, requestor)),
         TE.bindW("updated", () => this.applyTransition(context, expectedVersion, {status: "deleting"})),
         TE.chainFirstW(({owner, updated}) =>
-          this.persistAudit(context, owner, "ORGANIZATION_DELETION_REQUESTED", updated, {status: updated.status})
+          this.persistAudit(context, owner, "ORGANIZATION_DELETION_REQUESTED", updated, {
+            status: updated.status
+          })
         ),
         TE.map(({updated}) => updated)
       )
@@ -107,7 +110,7 @@ export class OrganizationLifecycleService {
     requestor: AuthenticatedEntity,
     expectedVersion: bigint,
     input: {readonly status: "suspended"; readonly reason: "owner_requested"}
-  ): TE.TaskEither<OrganizationLifecycleError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationLifecycleError, Versioned<OrganizationSummary>> {
     return this.txManager.execute(context, () =>
       pipe(
         this.requireActiveOwner(context, requestor),
@@ -128,10 +131,10 @@ export class OrganizationLifecycleService {
     context: TenantContext,
     expectedVersion: bigint,
     input: Parameters<typeof OrganizationFactory.transition>[1]
-  ): TE.TaskEither<OrganizationLifecycleError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationLifecycleError, Versioned<OrganizationSummary>> {
     return pipe(
       this.lifecycleRepo.get(context),
-      TE.chainEitherKW(organization => OrganizationFactory.transition(organization, input, "owner")),
+      TE.chainEitherKW(({occ: _occ, ...organization}) => OrganizationFactory.transition(organization, input, "owner")),
       TE.chainW(organization => this.lifecycleRepo.persistTransition(context, expectedVersion, organization))
     )
   }

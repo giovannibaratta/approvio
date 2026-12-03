@@ -29,14 +29,14 @@ export class AccountDiscoveryDbRepository implements AccountDiscoveryRepository 
               skip: (page - 1) * limit,
               take: limit,
               select: {
-                organizations: {select: {id: true, slug: true, displayName: true, status: true, occ: true}}
+                organizations: {select: {id: true, slug: true, displayName: true, status: true}}
               }
             }),
             tx.user.count({where})
           ])
 
           return E.map((items: ReadonlyArray<OrganizationSummary>) => ({items, total}))(
-            E.sequenceArray(memberships.map(({organizations}) => mapOrganization(organizations)))
+            E.sequenceArray(memberships.map(({organizations}) => OrganizationSummaryFactory.validate(organizations)))
           )
         }),
       error => {
@@ -48,20 +48,4 @@ export class AccountDiscoveryDbRepository implements AccountDiscoveryRepository 
       }
     )
   }
-}
-
-function mapOrganization(organization: {
-  id: string
-  slug: string
-  displayName: string
-  status: string
-  occ: bigint
-}): E.Either<OrganizationSummaryValidationError, OrganizationSummary> {
-  return OrganizationSummaryFactory.validate({
-    id: organization.id,
-    slug: organization.slug,
-    displayName: organization.displayName,
-    status: organization.status,
-    occ: organization.occ
-  })
 }

@@ -52,7 +52,6 @@ export interface OrganizationSummary {
   readonly slug: string
   readonly displayName: string
   readonly status: OrgStatus
-  readonly occ: bigint
 }
 
 export type OrganizationSummaryValidationError =
@@ -61,7 +60,6 @@ export type OrganizationSummaryValidationError =
   | "organization_summary_invalid_slug"
   | "organization_summary_invalid_display_name"
   | "organization_summary_invalid_status"
-  | "organization_summary_invalid_occ"
 
 export class OrganizationSummaryFactory {
   static updateDisplayName(
@@ -82,14 +80,12 @@ export class OrganizationSummaryFactory {
     if (!displayName || displayName.length > ORGANIZATION_DISPLAY_NAME_MAX_LENGTH)
       return left("organization_summary_invalid_display_name")
     if (!isOrgStatus(data.status)) return left("organization_summary_invalid_status")
-    if (typeof data.occ !== "bigint") return left("organization_summary_invalid_occ")
 
     return right({
       id: data.id,
       slug: data.slug,
       displayName,
-      status: data.status,
-      occ: data.occ
+      status: data.status
     })
   }
 }

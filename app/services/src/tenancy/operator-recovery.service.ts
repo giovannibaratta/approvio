@@ -1,9 +1,9 @@
+import type {Versioned} from "../versioned"
 import {Inject, Injectable} from "@nestjs/common"
 import {
   OrganizationSummaryValidationError,
   OrganizationFactory,
   Organization,
-  Versioned,
   OrganizationValidationError,
   OrganizationTransitionError,
   Actor,
@@ -104,7 +104,7 @@ export class OperatorRecoveryService {
 
   private applyLifecycleChange(
     context: TenantContext,
-    organization: Versioned<Organization>,
+    {occ, ...organization}: Versioned<Organization>,
     input: LifecycleAction
   ): TE.TaskEither<OperatorRecoveryError, OrganizationSummary> {
     return pipe(
@@ -116,7 +116,8 @@ export class OperatorRecoveryService {
             "operator"
           ),
       TE.fromEither,
-      TE.chainW(updated => this.lifecycleRepo.persistTransition(context, organization.occ, updated))
+      TE.chainW(updated => this.lifecycleRepo.persistTransition(context, occ, updated)),
+      TE.map(({occ: _occ, ...summary}) => summary)
     )
   }
 

@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {Inject, Injectable} from "@nestjs/common"
 import * as TE from "fp-ts/TaskEither"
 import {
@@ -92,7 +93,7 @@ export class OrganizationService {
     this.deploymentEdition = configProvider.deploymentEdition
   }
 
-  getTenantOrganization(context: TenantContext): TE.TaskEither<OrganizationGetError, OrganizationSummary> {
+  getTenantOrganization(context: TenantContext): TE.TaskEither<OrganizationGetError, Versioned<OrganizationSummary>> {
     return this.txManager.execute(context, () => this.directory.get(context))
   }
 
@@ -101,7 +102,7 @@ export class OrganizationService {
     requestor: AuthenticatedEntity,
     expectedVersion: bigint,
     input: {readonly displayName: string}
-  ): TE.TaskEither<OrganizationUpdateError, OrganizationSummary> {
+  ): TE.TaskEither<OrganizationUpdateError, Versioned<OrganizationSummary>> {
     return this.txManager.execute(context, () => {
       if (
         requestor.entityType !== "user" ||
@@ -114,7 +115,9 @@ export class OrganizationService {
       const owner = requestor.user
       return pipe(
         this.directory.get(context),
-        TE.chainEitherKW(organization => OrganizationSummaryFactory.updateDisplayName(organization, input.displayName)),
+        TE.chainEitherKW(({occ: _occ, ...organization}) =>
+          OrganizationSummaryFactory.updateDisplayName(organization, input.displayName)
+        ),
         TE.chainW(({displayName}) =>
           this.lifecycleRepo.updateDisplayName(context, expectedVersion, displayName, new Date())
         ),

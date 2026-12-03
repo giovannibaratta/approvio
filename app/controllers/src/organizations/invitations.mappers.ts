@@ -213,7 +213,6 @@ export function generateErrorResponseForInvitation(error: InvitationControllerEr
     case "organization_summary_invalid_slug":
     case "organization_summary_invalid_display_name":
     case "organization_summary_invalid_status":
-    case "organization_summary_invalid_occ":
     case "repository_dependency_error":
     case "conflicting_isolation_level":
     case "retry_exhausted":
