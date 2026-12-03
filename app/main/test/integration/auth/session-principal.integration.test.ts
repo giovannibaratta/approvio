@@ -331,7 +331,7 @@ describe("Session principal API", () => {
     })
 
     // After selection reads the session version and checks membership, simulate another
-    // writer advancing that version. The real switchContext must reject the stale version.
+    // writer advancing that version. The guarded database write must reject the stale version.
     wrapTaskEitherWithSideEffect(
       app.get<MembershipRepository>(MEMBERSHIP_REPOSITORY_TOKEN),
       "getByAccount",
@@ -720,7 +720,7 @@ describe("Session principal API", () => {
       ownerSession.occ
     )
 
-    // Advance the stored version after membership lookup but before switchContext.
+    // Advance the stored version after membership lookup but before the service checks the ETag.
     // The request's If-Match version becomes stale while the real request is running.
     wrapTaskEitherWithSideEffect(
       app.get<MembershipRepository>(MEMBERSHIP_REPOSITORY_TOKEN),

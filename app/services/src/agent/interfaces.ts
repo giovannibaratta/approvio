@@ -1,4 +1,5 @@
-import {Agent, AgentValidationError, AgentCreationError, BoundaryError, DecoratedAgent, TenantContext} from "@domain"
+import type {Versioned} from "../versioned"
+import {Agent, AgentValidationError, AgentCreationError, BoundaryError, TenantContext} from "@domain"
 import {AuthorizationError, ConcurrentModificationError, UnknownError} from "@services/error"
 import {TaskEither} from "fp-ts/TaskEither"
 import {ExecutionError} from "@services/transaction/interfaces"
@@ -24,10 +25,7 @@ export const AGENT_REPOSITORY_TOKEN = "AGENT_REPOSITORY_TOKEN"
 
 export interface AgentRepository {
   persistAgent(agent: Agent): TaskEither<AgentCreateError, Agent>
-  getAgentById(context: TenantContext, agentId: string): TaskEither<AgentGetError, DecoratedAgent<{occ: true}>>
-  getAgentByName(context: TenantContext, agentName: string): TaskEither<AgentGetError, DecoratedAgent<{occ: true}>>
-  updateAgent(
-    context: TenantContext,
-    agent: DecoratedAgent<{occ: true}>
-  ): TaskEither<AgentUpdateError, DecoratedAgent<{occ: true}>>
+  getAgentById(context: TenantContext, agentId: string): TaskEither<AgentGetError, Versioned<Agent>>
+  getAgentByName(context: TenantContext, agentName: string): TaskEither<AgentGetError, Versioned<Agent>>
+  updateAgent(context: TenantContext, agent: Agent, expectedOcc: bigint): TaskEither<AgentUpdateError, Versioned<Agent>>
 }

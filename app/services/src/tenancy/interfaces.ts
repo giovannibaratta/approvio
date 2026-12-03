@@ -14,7 +14,6 @@ import {
   OrganizationValidationError,
   OrgStatus,
   PlanTier,
-  Session,
   SessionState,
   SessionValidationError,
   StepUpReceipt,
@@ -88,13 +87,20 @@ export const ACCOUNT_DISCOVERY_REPOSITORY_TOKEN = "ACCOUNT_DISCOVERY_REPOSITORY_
 export type SessionRepositoryError = SessionValidationError | "session_not_found" | RepositoryDependencyError
 
 export interface SessionRepository {
-  create(session: SessionState): TaskEither<SessionValidationError | RepositoryDependencyError, Session>
-  getByAccountAndPrincipal(accountId: string, sessionId: string): TaskEither<SessionRepositoryError, Session>
+  create(session: SessionState): TaskEither<SessionValidationError | RepositoryDependencyError, Versioned<SessionState>>
+  getByAccountAndPrincipal(
+    accountId: string,
+    sessionId: string
+  ): TaskEither<SessionRepositoryError, Versioned<SessionState>>
 
   /** Compare-and-swap prevents a late response from restoring a stale selected organization. */
   updateContext(
-    session: Session
-  ): TaskEither<SessionValidationError | "concurrent_modification_error" | RepositoryDependencyError, Session>
+    session: SessionState,
+    expectedOcc: bigint
+  ): TaskEither<
+    SessionValidationError | "concurrent_modification_error" | RepositoryDependencyError,
+    Versioned<SessionState>
+  >
 
   /** Revoke only a matching active session; session_not_found means no active row matched. */
   revokeActiveByAccountAndId(

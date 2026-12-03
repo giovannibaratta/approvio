@@ -7,7 +7,6 @@ import {
   Vote,
   doesVotesCoverApprovalRules,
   UnconstrainedBoundRole,
-  Versioned,
   getNormalizedEntityId
 } from "@domain"
 import {WorkflowTemplate, WorkflowTemplateCantVoteReason} from "./workflow-templates"
@@ -280,8 +279,7 @@ function validateWorkflowStatus(status: string): Either<WorkflowValidationError,
 }
 
 export interface WorkflowDecorators {
-  workflowTemplate: Versioned<WorkflowTemplate>
-  occ: bigint
+  workflowTemplate: WorkflowTemplate
 }
 
 export type WorkflowDecoratorSelector = Partial<Record<keyof WorkflowDecorators, boolean>>

@@ -298,6 +298,7 @@ describe("Auth Integration", () => {
       // Given: A user with a valid active refresh token
       const {user, token} = await setupUserWithRefreshToken()
       const {plainToken, tokenId} = token
+      const {occ} = await prisma.refreshToken.update({where: {id: tokenId}, data: {occ: {increment: 1}}})
 
       // When: Requesting refresh
       const response = await request(app.getHttpServer()).post("/auth/cli/refresh").send({refreshToken: plainToken})
@@ -313,6 +314,7 @@ describe("Auth Integration", () => {
       // Expect: the refresh token is marked as used
       const usedToken = await prisma.refreshToken.findUnique({where: {id: tokenId}})
       expect(usedToken?.status).toBe(RefreshTokenStatus.USED)
+      expect(usedToken?.occ).toBe(occ + 1n)
 
       // Expect: the token can be used to query the endpoints
       // When: Use JWT token to access /auth/info endpoint

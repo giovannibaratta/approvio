@@ -214,7 +214,6 @@ export function generateErrorResponseForUserRoleAssignment(
     case "concurrency_error":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_invalid_status":
@@ -352,7 +351,6 @@ export function generateErrorResponseForUserRoleRemoval(
     case "concurrency_error":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_invalid_status":

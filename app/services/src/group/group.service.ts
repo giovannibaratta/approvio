@@ -22,7 +22,6 @@ import {
 import {Inject, Injectable} from "@nestjs/common"
 import {AuthorizationError, UnknownError} from "@services/error"
 import {RequestorAwareRequest, validateUserEntity} from "@services/shared/types"
-import {Versioned} from "@domain"
 import {isUUIDv7, logSuccess} from "@utils"
 import {UserRepository, USER_REPOSITORY_TOKEN} from "@services/user/interfaces"
 import {QuotaService} from "@services/quota/quota.service"
@@ -156,9 +155,7 @@ export class GroupService {
     )
   }
 
-  getGroupByIdentifier(
-    request: GetGroupByIdentifierRequest
-  ): TaskEither<GetGroupError, Versioned<GroupWithEntitiesCount>> {
+  getGroupByIdentifier(request: GetGroupByIdentifierRequest): TaskEither<GetGroupError, GroupWithEntitiesCount> {
     const {groupIdentifier} = request
     const isUuid = isUUIDv7(groupIdentifier)
 
@@ -180,7 +177,7 @@ export class GroupService {
       return TE.left("requestor_not_authorized")
     }
 
-    const fetchGroupData = (groupId: string): TaskEither<GetGroupError, Versioned<GroupWithEntitiesCount>> => {
+    const fetchGroupData = (groupId: string): TaskEither<GetGroupError, GroupWithEntitiesCount> => {
       return this.groupRepo.getGroupById(request, {groupId})
     }
 

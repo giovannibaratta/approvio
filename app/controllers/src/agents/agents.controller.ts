@@ -71,7 +71,7 @@ export class AgentsController {
   ): Promise<AgentGet200Response> {
     const eitherAgent = await pipe(
       this.agentService.getAgent(context, idOrName),
-      logSuccess("Agent retrieved", "AgentsController", agent => ({agentId: agent.id}))
+      logSuccess("Agent retrieved", "AgentsController", entity => ({agentId: entity.id}))
     )()
 
     if (isLeft(eitherAgent)) throw generateErrorResponseForGetAgent(eitherAgent.left, "Failed to fetch agent details")

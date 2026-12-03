@@ -16,7 +16,6 @@ import {Inject, Injectable} from "@nestjs/common"
 import {AuthorizationError} from "@services/error"
 import {UserRepository, USER_REPOSITORY_TOKEN} from "@services/user/interfaces"
 import {QuotaService} from "@services/quota/quota.service"
-import {Versioned} from "@domain"
 import {pipe} from "fp-ts/function"
 import * as TE from "fp-ts/TaskEither"
 import {TaskEither} from "fp-ts/TaskEither"
@@ -146,7 +145,7 @@ export class SpaceService {
   /**
    * Retrieves a space by ID. Requires read permission on the space OR org admin status.
    */
-  getSpace(request: GetSpaceRequest): TaskEither<GetSpaceError, Versioned<Space>> {
+  getSpace(request: GetSpaceRequest): TaskEither<GetSpaceError, Space> {
     const validateRequestor = () => TE.fromEither(validateUserEntity(request.requestor))
 
     const checkPermissions = (requestor: User, spaceId: string): TaskEither<GetSpaceError, string> => {
@@ -161,11 +160,11 @@ export class SpaceService {
       return TE.left("requestor_not_authorized")
     }
 
-    const fetchSpaceData = (spaceId: string): TaskEither<GetSpaceError, Versioned<Space>> => {
+    const fetchSpaceData = (spaceId: string): TaskEither<GetSpaceError, Space> => {
       return this.spaceRepo.getSpaceById(request, {spaceId})
     }
 
-    return this.txManager.execute<GetSpaceError, Versioned<Space>>(request, () =>
+    return this.txManager.execute<GetSpaceError, Space>(request, () =>
       pipe(
         TE.Do,
         TE.bindW("requestor", () => validateRequestor()),

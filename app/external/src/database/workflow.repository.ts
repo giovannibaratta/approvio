@@ -1,10 +1,10 @@
+import type {Versioned} from "@services/versioned"
 import {fromPromise, fromEitherPromise, fromPromiseK} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
 import {
-  DecoratedWorkflow,
   TenantContext,
-  Versioned,
   Workflow,
+  DecoratedWorkflow,
   WorkflowDecoratorSelector,
   WorkflowFactory,
   WorkflowTemplateFactory,
@@ -91,12 +91,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
   createWorkflow(
     data: CreateWorkflowRepo
   ): TaskEither<CreateWorkflowRepoError | WorkflowValidationError | WorkflowTemplateValidationError, Workflow> {
-    return pipe(
-      data,
-      TE.right,
-      TE.chainW(this.persistWorkflow()),
-      TE.chainEitherKW(result => mapWorkflowToDomain(result))
-    )
+    return pipe(data, TE.right, TE.chainW(this.persistWorkflow()), TE.chainEitherKW(mapWorkflowState))
   }
 
   getDueExpirationSchedule(
@@ -230,7 +225,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
     context: TenantContext,
     workflowId: string,
     includeRef?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>> {
     const identifier: Identifier = {type: "id", identifier: workflowId}
     return this.getWorkflow(context, identifier, includeRef)
   }
@@ -245,7 +240,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
     context: TenantContext,
     workflowName: string,
     includeRef?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>> {
     const identifier: Identifier = {type: "name", identifier: workflowName}
     return this.getWorkflow(context, identifier, includeRef)
   }
@@ -273,7 +268,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
         if (E.isLeft(workflowsEither)) return workflowsEither
 
         return E.right({
-          workflows: workflowsEither.right as DecoratedWorkflow<TInclude>[],
+          workflows: workflowsEither.right as Versioned<DecoratedWorkflow<TInclude>>[],
           total: result.total
         })
       })
@@ -285,7 +280,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
     workflowId: string,
     data: ConcurrentSafeWorkflowUpdateData,
     includeRef?: T
-  ): TaskEither<WorkflowUpdateError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowUpdateError, Versioned<DecoratedWorkflow<T>>> {
     const prismaInclude = mapDomainSelectorToPrismaSelector(includeRef)
 
     return pipe(
@@ -302,7 +297,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
     occCheck: bigint,
     data: ConcurrentUnsafeWorkflowUpdateData,
     includeRef?: T
-  ): TaskEither<WorkflowUpdateError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowUpdateError, Versioned<DecoratedWorkflow<T>>> {
     const prismaInclude = mapDomainSelectorToPrismaSelector(includeRef)
 
     return pipe(
@@ -474,7 +469,7 @@ export class WorkflowDbRepository implements WorkflowRepository, WorkflowExpirat
     context: TenantContext,
     identifier: Identifier,
     include?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>> {
     const prismaInclude = mapDomainSelectorToPrismaSelector(include)
 
     return pipe(
@@ -690,22 +685,19 @@ export function mapDomainSelectorToPrismaSelector<T extends WorkflowDecoratorSel
   }
 }
 
-function mapToDomainVersionedWorkflow(row: PrismaWorkflow): E.Either<WorkflowValidationError, Versioned<Workflow>> {
-  return pipe(
-    WorkflowFactory.validate({
-      id: row.id,
-      organizationId: row.organizationId,
-      name: row.name,
-      description: row.description ?? undefined,
-      status: row.status,
-      recalculationRequired: row.recalculationRequired,
-      workflowTemplateId: row.workflowTemplateId,
-      expiresAt: row.expiresAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt
-    }),
-    E.map(workflow => ({...workflow, occ: row.occ}))
-  )
+function mapWorkflowState(row: PrismaWorkflow): E.Either<WorkflowValidationError, Workflow> {
+  return WorkflowFactory.validate({
+    id: row.id,
+    organizationId: row.organizationId,
+    name: row.name,
+    description: row.description ?? undefined,
+    status: row.status,
+    recalculationRequired: row.recalculationRequired,
+    workflowTemplateId: row.workflowTemplateId,
+    expiresAt: row.expiresAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  })
 }
 
 function encryptionContext(context: TenantContext, templateId: string) {
@@ -726,38 +718,38 @@ function mapWorkflowToDomain<
   include?: PrismaSelectors
 ): E.Either<
   WorkflowValidationError | WorkflowTemplateValidationError | "unknown_error",
-  DecoratedWorkflow<DomainSelectors>
+  Versioned<DecoratedWorkflow<DomainSelectors>>
 > {
   if (include?.workflowTemplates === true) {
     if (iPrismaDecoratedWorkflow(dbObject, "workflowTemplates", include)) {
       const row = dbObject.workflowTemplates
       return pipe(
-        mapToDomainVersionedWorkflow(dbObject),
+        mapWorkflowState(dbObject),
         E.bindTo("workflow"),
         E.bindW("workflowTemplate", () =>
-          pipe(
-            WorkflowTemplateFactory.validate({
-              id: row.id,
-              organizationId: row.organizationId,
-              name: row.name,
-              version: row.version,
-              description: row.description ?? undefined,
-              approvalRule: row.approvalRule,
-              actions: row.actions,
-              defaultExpiresInHours: row.defaultExpiresInHours ?? undefined,
-              status: row.status,
-              allowVotingOnDeprecatedTemplate: row.allowVotingOnDeprecatedTemplate,
-              spaceId: row.spaceId,
-              createdAt: row.createdAt,
-              updatedAt: row.updatedAt
-            }),
-            E.map(template => ({...template, occ: row.occ}))
-          )
+          WorkflowTemplateFactory.validate({
+            id: row.id,
+            organizationId: row.organizationId,
+            name: row.name,
+            version: row.version,
+            description: row.description ?? undefined,
+            approvalRule: row.approvalRule,
+            actions: row.actions,
+            defaultExpiresInHours: row.defaultExpiresInHours ?? undefined,
+            status: row.status,
+            allowVotingOnDeprecatedTemplate: row.allowVotingOnDeprecatedTemplate,
+            spaceId: row.spaceId,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt
+          })
         ),
-        E.map(({workflow, workflowTemplate}) => ({...workflow, workflowTemplate}))
+        E.map(({workflow, workflowTemplate}) => ({...workflow, workflowTemplate, occ: dbObject.occ}))
       )
     }
     return E.left("unknown_error")
   }
-  return mapToDomainVersionedWorkflow(dbObject) as E.Either<WorkflowValidationError, DecoratedWorkflow<DomainSelectors>>
+  return pipe(
+    mapWorkflowState(dbObject),
+    E.map(entity => ({...entity, occ: dbObject.occ}))
+  ) as E.Either<WorkflowValidationError, Versioned<DecoratedWorkflow<DomainSelectors>>>
 }

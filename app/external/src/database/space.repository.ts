@@ -1,6 +1,6 @@
 import {fromEitherPromise, fromPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
-import {Space, SpaceFactory, SpaceValidationError, TenantContext, Versioned} from "@domain"
+import {Space, SpaceFactory, SpaceValidationError, TenantContext} from "@domain"
 import {
   CreateSpaceRepoError,
   CreateSpaceWithUserPermissionsRepo,
@@ -37,7 +37,7 @@ export class SpaceDbRepository implements SpaceRepository {
       data,
       TE.right,
       TE.chainW(this.persistNewSpaceWithUserPermissionsTask(context)),
-      TE.chainEitherKW(mapToDomainVersionedSpace)
+      TE.chainEitherKW(mapSpaceToDomain)
     )
   }
 
@@ -75,10 +75,10 @@ export class SpaceDbRepository implements SpaceRepository {
       )
   }
 
-  getSpaceById(context: TenantContext, data: GetSpaceByIdRepo): TE.TaskEither<GetSpaceRepoError, Versioned<Space>> {
+  getSpaceById(context: TenantContext, data: GetSpaceByIdRepo): TE.TaskEither<GetSpaceRepoError, Space> {
     return this.getSpace(context, {identifier: {type: "id", value: data.spaceId}})
   }
-  getSpaceByName(context: TenantContext, data: GetSpaceByNameRepo): TE.TaskEither<GetSpaceRepoError, Versioned<Space>> {
+  getSpaceByName(context: TenantContext, data: GetSpaceByNameRepo): TE.TaskEither<GetSpaceRepoError, Space> {
     return this.getSpace(context, {identifier: {type: "name", value: data.spaceName}})
   }
   getSpacesByIds(
@@ -94,16 +94,13 @@ export class SpaceDbRepository implements SpaceRepository {
       error => this.unknown(error, "get by ids")
     )
   }
-  private getSpace(
-    context: TenantContext,
-    request: GetSpaceTaskRequest
-  ): TaskEither<GetSpaceRepoError, Versioned<Space>> {
+  private getSpace(context: TenantContext, request: GetSpaceTaskRequest): TaskEither<GetSpaceRepoError, Space> {
     return pipe(
       request,
       TE.right,
       TE.chainW(this.getSpaceTask(context)),
       chainNullableToLeft("space_not_found" as const),
-      TE.chainEitherKW(mapToDomainVersionedSpace)
+      TE.chainEitherKW(mapSpaceToDomain)
     )
   }
 
@@ -117,7 +114,7 @@ export class SpaceDbRepository implements SpaceRepository {
       TE.chainW(this.getSpacesTask(context)),
       TE.chainEitherKW(([spaces, total]) =>
         pipe(
-          E.traverseArray(mapToDomainVersionedSpace)(spaces),
+          E.traverseArray(mapSpaceToDomain)(spaces),
           E.map(mapped => ({spaces: mapped, total, page, limit}))
         )
       )
@@ -215,16 +212,13 @@ interface ListOptions {
   search?: string
 }
 
-function mapToDomainVersionedSpace(record: PrismaSpace): E.Either<SpaceValidationError, Versioned<Space>> {
-  return pipe(
-    SpaceFactory.validate({
-      id: record.id,
-      organizationId: record.organizationId,
-      name: record.name,
-      description: record.description ?? undefined,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt
-    }),
-    E.map(space => ({...space, occ: record.occ}))
-  )
+function mapSpaceToDomain(record: PrismaSpace): E.Either<SpaceValidationError, Space> {
+  return SpaceFactory.validate({
+    id: record.id,
+    organizationId: record.organizationId,
+    name: record.name,
+    description: record.description ?? undefined,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt
+  })
 }

@@ -139,7 +139,6 @@ export function generateErrorResponseForCliOrganizationSelection(error: CliOrgan
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
     case "refresh_token_invalid_next_token_id":
-    case "refresh_token_missing_occ":
     case "unknown_error":
     case "conflicting_isolation_level":
     case "retry_exhausted":
@@ -296,13 +295,11 @@ export function generateErrorResponseForCliInitiate(error: CliAuthError, context
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":
@@ -560,13 +557,11 @@ export function generateErrorResponseForCliGenerateToken(error: CliAuthError, co
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":
@@ -824,13 +819,11 @@ export function generateErrorResponseForCliRefreshUserToken(error: CliAuthError,
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":
@@ -1088,13 +1081,11 @@ export function generateErrorResponseForCliExchangePrivilegeToken(error: CliAuth
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":

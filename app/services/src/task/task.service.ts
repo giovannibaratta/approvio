@@ -12,13 +12,13 @@ import {
   TaskRepository,
   TaskGenerationRequest
 } from "./interfaces"
+import {TaskCreationFactory} from "./task-creation"
 import {
-  DecoratedWorkflowActionEmailTask,
-  DecoratedWorkflowActionWebhookTask,
-  DecoratedWorkflowActionSlackTask,
+  WorkflowActionEmailTask,
+  WorkflowActionWebhookTaskData,
+  WorkflowActionSlackTaskData,
   TenantContext,
-  TaskReadyEvent,
-  TaskCreationFactory
+  TaskReadyEvent
 } from "@domain"
 import {TaskEither} from "fp-ts/TaskEither"
 import * as TE from "fp-ts/TaskEither"
@@ -292,21 +292,15 @@ export class TaskService {
   getWebhookTask(
     context: TenantContext,
     taskId: string
-  ): TaskEither<TaskGetErrorWebhookTask, DecoratedWorkflowActionWebhookTask<{occ: true}>> {
+  ): TaskEither<TaskGetErrorWebhookTask, WorkflowActionWebhookTaskData> {
     return this.taskRepo.getWebhookTask(context, taskId)
   }
 
-  getEmailTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorEmailTask, DecoratedWorkflowActionEmailTask<{occ: true}>> {
+  getEmailTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorEmailTask, WorkflowActionEmailTask> {
     return this.taskRepo.getEmailTask(context, taskId)
   }
 
-  getSlackTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorSlackTask, DecoratedWorkflowActionSlackTask<{occ: true}>> {
+  getSlackTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorSlackTask, WorkflowActionSlackTaskData> {
     return this.taskRepo.getSlackTask(context, taskId)
   }
 

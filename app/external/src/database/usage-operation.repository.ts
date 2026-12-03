@@ -1,7 +1,8 @@
 import {chainNullableToLeft} from "./utils"
 import {fromEitherPromise, fromPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
-import {TenantContext, UsageMetric, Versioned} from "@domain"
+import type {Versioned} from "@services/versioned"
+import {TenantContext, UsageMetric} from "@domain"
 import {
   UsageError,
   UsageOperation,

@@ -8,7 +8,7 @@ import {DispatchService} from "@services/durable-work/dispatch.service"
 import {DispatchClaim, DispatchCompletion, DispatchOutcome, WorkError} from "@services/durable-work/interfaces"
 import {TaskGetErrorSlackTask} from "@services/task/interfaces"
 import {WORKER_ID} from "../worker.constants"
-import {TaskReadyEvent, TenantEventFactory, DecoratedWorkflowActionSlackTask} from "@domain"
+import {TaskReadyEvent, TenantEventFactory, WorkflowActionSlackTaskData} from "@domain"
 import {pipe} from "fp-ts/function"
 import * as TE from "fp-ts/TaskEither"
 import * as E from "fp-ts/Either"
@@ -75,7 +75,7 @@ export class WorkflowActionSlackProcessor {
   private loadTask(
     event: TaskReadyEvent,
     claim: DispatchClaim
-  ): TE.TaskEither<WorkError | TaskGetErrorSlackTask, DecoratedWorkflowActionSlackTask<{occ: true}>> {
+  ): TE.TaskEither<WorkError | TaskGetErrorSlackTask, WorkflowActionSlackTaskData> {
     return pipe(
       this.taskService.getSlackTask({organizationId: event.organizationId}, event.taskId),
       TE.tapError(error => this.completeDispatch(event, claim, "failed", {type: "task_load_failed", error}))
@@ -85,7 +85,7 @@ export class WorkflowActionSlackProcessor {
   private sendSlack(
     event: TaskReadyEvent,
     claim: DispatchClaim,
-    task: DecoratedWorkflowActionSlackTask<{occ: true}>
+    task: WorkflowActionSlackTaskData
   ): TE.TaskEither<WorkError, void> {
     return pipe(
       this.slackService.sendNotification({webhookUrl: task.webhookUrl, text: task.message || ""}),

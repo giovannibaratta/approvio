@@ -683,7 +683,6 @@ export function generateErrorResponseForCanVote(error: CanVoteError, context: st
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "role_entity_type_role_restriction":
     case "agent_role_entity_type_role_restriction":
     case "workflow_action_missing_http_method":
@@ -858,7 +857,6 @@ export function generateErrorResponseForCastVote(
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "role_entity_type_role_restriction":
     case "agent_role_entity_type_role_restriction":
     case "workflow_action_missing_http_method":

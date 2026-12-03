@@ -18,7 +18,6 @@ import {AuthorizationError, UnknownError} from "@services"
 import {User, OrgRole} from "@domain"
 import {GetGroupRepoError} from "@services/group/interfaces"
 import {RequestorAwareRequest, validateUserEntity} from "@services/shared/types"
-import {Versioned} from "@domain"
 import {UserRepository, USER_REPOSITORY_TOKEN} from "@services/user/interfaces"
 import {AgentRepository, AGENT_REPOSITORY_TOKEN} from "@services/agent/interfaces"
 import {QuotaService} from "@services/quota/quota.service"
@@ -157,7 +156,7 @@ export class GroupMembershipService {
       requestor: User,
       data: GetGroupMembershipResult,
       membershipsToAdd: readonly Readonly<Membership>[]
-    ): E.Either<MembershipAddError | AuthorizationError, {group: Versioned<Group>; addedMembershipsCount: number}> => {
+    ): E.Either<MembershipAddError | AuthorizationError, {group: Group; addedMembershipsCount: number}> => {
       const groupManagerEither = GroupManager.createGroupManager(data.group, data.memberships)
       if (E.isLeft(groupManagerEither)) return groupManagerEither
 
@@ -176,7 +175,7 @@ export class GroupMembershipService {
       return E.right({group: data.group, addedMembershipsCount: newCount - initialCount})
     }
 
-    const persistMemberships = (group: Versioned<Group>, membershipsToAdd: readonly Readonly<Membership>[]) =>
+    const persistMemberships = (group: Group, membershipsToAdd: readonly Readonly<Membership>[]) =>
       this.groupMembershipRepo.addMembershipsToGroup(request, {
         group,
         memberships: membershipsToAdd
@@ -336,7 +335,7 @@ export class GroupMembershipService {
     const fetchAgentAndCreateMembership = (entityId: string) =>
       pipe(
         this.agentRepo.getAgentById(context, entityId),
-        TE.map(createAgentMembershipEntity),
+        TE.map(entity => createAgentMembershipEntity(entity)),
         TE.chainEitherKW(entity =>
           MembershipFactory.newMembership({
             entity

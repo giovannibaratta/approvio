@@ -20,7 +20,6 @@ type WorkflowActionEmailTaskData = WorkflowActionTaskData & {
 }
 
 export interface WorkflowActionEmailTaskDecorators {
-  occ: bigint
   lock: Lock
 }
 
@@ -63,7 +62,7 @@ type UnprefixedWorkflowActionEmailTaskValidationError =
 export class WorkflowActionEmailTaskFactory {
   static newWorkflowActionEmailTask(
     data: Omit<WorkflowActionEmailTaskData, "status" | "retryCount" | "createdAt" | "updatedAt" | "errorReason">
-  ): Either<WorkflowActionEmailTaskValidationError, DecoratedWorkflowActionEmailTask<{occ: true}>> {
+  ): Either<WorkflowActionEmailTaskValidationError, WorkflowActionEmailTask> {
     const now = new Date()
 
     const baseEntity: WorkflowActionEmailTask = {
@@ -74,12 +73,7 @@ export class WorkflowActionEmailTaskFactory {
       updatedAt: now
     }
 
-    const decoratedEntity: DecoratedWorkflowActionEmailTask<{occ: true}> = {
-      ...baseEntity,
-      occ: 0n
-    }
-
-    return WorkflowActionEmailTaskFactory.validate<{occ: true}>(decoratedEntity)
+    return WorkflowActionEmailTaskFactory.validate(baseEntity)
   }
 
   static toFailedEmail<T extends WorkflowActionEmailTaskDecoratorSelector>(

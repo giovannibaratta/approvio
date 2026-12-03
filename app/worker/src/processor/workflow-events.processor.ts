@@ -3,8 +3,8 @@ import {Logger} from "@nestjs/common"
 import {Job} from "bull"
 import {WORKFLOW_STATUS_CHANGED_QUEUE} from "@external"
 import {v5 as uuidv5} from "uuid"
+import {TASK_ID_NAMESPACE} from "@services/task"
 import {
-  TASK_ID_NAMESPACE,
   WorkflowStatusChangedEvent,
   WorkflowActionType,
   WorkflowActionEmailTaskFactory,

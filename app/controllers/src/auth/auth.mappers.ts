@@ -98,7 +98,6 @@ export function generateErrorResponseForRefreshUserToken(error: RefreshUserToken
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
-    case "agent_invalid_occ":
     case "role_invalid_uuid":
     case "role_name_empty":
     case "role_name_too_long":
@@ -189,7 +188,6 @@ export function generateErrorResponseForRefreshUserToken(error: RefreshUserToken
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_name_cannot_be_uuid":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
       return new InternalServerErrorException(
@@ -363,7 +361,6 @@ export function generateErrorResponseForExchangePrivilegeToken(
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_update_before_create":
@@ -506,7 +503,6 @@ export function generateErrorResponseForRefreshAgentToken(
     case "agent_invalid_uuid":
     case "agent_name_empty":
     case "agent_name_too_long":
-    case "agent_invalid_occ":
     case "role_invalid_uuid":
     case "role_name_empty":
     case "role_name_too_long":
@@ -596,7 +592,6 @@ export function generateErrorResponseForRefreshAgentToken(
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_name_cannot_be_uuid":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
       return new InternalServerErrorException(
@@ -705,7 +700,6 @@ export function generateErrorResponseForGenerateToken(error: GenerateTokenError,
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: internal data inconsistency`)

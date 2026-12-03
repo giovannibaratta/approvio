@@ -1,3 +1,4 @@
+import type {Versioned} from "@services/versioned"
 import {fromPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
 import {
@@ -10,10 +11,8 @@ import {
   TenantContext,
   UsedAccountRefreshToken,
   UsedAgentRefreshToken,
-  DecoratedAccountRefreshToken,
-  DecoratedActiveAccountRefreshToken,
-  DecoratedActiveAgentRefreshToken,
-  DecoratedAgentRefreshToken
+  ActiveAccountRefreshToken,
+  ActiveAgentRefreshToken
 } from "@domain"
 import {
   AccountRefreshTokenRepository,
@@ -50,19 +49,24 @@ export class AccountRefreshTokenDbRepository implements AccountRefreshTokenRepos
     )
   }
 
-  getByTokenHash(tokenHash: string): TE.TaskEither<RefreshTokenGetError, DecoratedAccountRefreshToken<{occ: true}>> {
+  getByTokenHash(tokenHash: string): TE.TaskEither<RefreshTokenGetError, Versioned<AccountRefreshToken>> {
     return pipe(
       fromPromise(
         () => this.sessions.transactional(tx => tx.refreshToken.findUnique({where: {tokenHash}})),
         error => mapGetError(error, "account refresh lookup")
       ),
       chainNullableToLeft("refresh_token_not_found" as const),
-      TE.chainEitherKW(mapAccountToken)
+      TE.chainEitherKW(record =>
+        pipe(
+          mapAccountToken(record),
+          E.map(entity => ({...entity, occ: record.occ}))
+        )
+      )
     )
   }
 
   persistNewTokenUpdateOld(
-    newToken: DecoratedActiveAccountRefreshToken<{occ: true}>,
+    newToken: ActiveAccountRefreshToken,
     oldToken: UsedAccountRefreshToken,
     expectedOcc: bigint
   ): TE.TaskEither<RefreshTokenUpdateError, void> {
@@ -120,7 +124,7 @@ export class AgentRefreshTokenDbRepository implements AgentRefreshTokenRepositor
   getByTokenHash(
     context: TenantContext,
     tokenHash: string
-  ): TE.TaskEither<RefreshTokenGetError, DecoratedAgentRefreshToken<{occ: true}>> {
+  ): TE.TaskEither<RefreshTokenGetError, Versioned<AgentRefreshToken>> {
     return pipe(
       fromPromise(
         () =>
@@ -130,13 +134,18 @@ export class AgentRefreshTokenDbRepository implements AgentRefreshTokenRepositor
         error => mapGetError(error, "agent refresh lookup")
       ),
       chainNullableToLeft("refresh_token_not_found" as const),
-      TE.chainEitherKW(mapAgentToken)
+      TE.chainEitherKW(record =>
+        pipe(
+          mapAgentToken(record),
+          E.map(entity => ({...entity, occ: record.occ}))
+        )
+      )
     )
   }
 
   persistNewTokenUpdateOld(
     context: TenantContext,
-    newToken: DecoratedActiveAgentRefreshToken<{occ: true}>,
+    newToken: ActiveAgentRefreshToken,
     oldToken: UsedAgentRefreshToken,
     expectedOcc: bigint
   ): TE.TaskEither<RefreshTokenUpdateError, void> {
@@ -210,14 +219,12 @@ function agentData(token: AgentRefreshToken) {
 
 function mapAccountToken(
   record: PrismaAccountRefreshToken
-): E.Either<RefreshTokenValidationError, DecoratedAccountRefreshToken<{occ: true}>> {
-  return AccountRefreshTokenFactory.validate({...record, entityType: "account"}, {occ: true})
+): E.Either<RefreshTokenValidationError, AccountRefreshToken> {
+  return AccountRefreshTokenFactory.validate({...record, entityType: "account"})
 }
 
-function mapAgentToken(
-  record: PrismaAgentRefreshToken
-): E.Either<RefreshTokenValidationError, DecoratedAgentRefreshToken<{occ: true}>> {
-  const result = AgentRefreshTokenFactory.validate({...record, entityType: "agent"}, {occ: true})
+function mapAgentToken(record: PrismaAgentRefreshToken): E.Either<RefreshTokenValidationError, AgentRefreshToken> {
+  const result = AgentRefreshTokenFactory.validate({...record, entityType: "agent"})
   if (E.isLeft(result)) Logger.error("Agent refresh token mapping failed", result.left)
   return result
 }

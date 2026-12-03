@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {EventReceiptService} from "../durable-work/event-receipt.service"
 import {TenantOutboxService} from "../durable-work/tenant-outbox.service"
 import {Inject, Injectable, Logger} from "@nestjs/common"
@@ -212,8 +213,7 @@ export class WorkflowRecalculationService {
     context: TenantContext,
     workflowId: string
   ): TaskEither<WorkflowRecalculationError, TenantEvent | undefined> {
-    const getWorkflow = () =>
-      this.workflowRepo.getWorkflowById(context, workflowId, {occ: true, workflowTemplate: true})
+    const getWorkflow = () => this.workflowRepo.getWorkflowById(context, workflowId, {workflowTemplate: true})
     const getVotes = () => this.voteRepo.getVotesByWorkflowId(context, workflowId)
 
     return pipe(
@@ -231,26 +231,27 @@ export class WorkflowRecalculationService {
 
   private persistWorkflowStatus(
     context: TenantContext,
-    workflow: DecoratedWorkflow<{occ: true; workflowTemplate: true}>,
+    {occ, ...workflow}: Versioned<DecoratedWorkflow<{workflowTemplate: true}>>,
     updated: Workflow
   ) {
     return pipe(
       TE.fromIO(() => Logger.log(`Workflow ${updated.id} new status: ${updated.status}`)),
       TE.chainW(() =>
-        this.workflowRepo.updateWorkflowConcurrentSafe(context, updated.id, workflow.occ, {
+        this.workflowRepo.updateWorkflowConcurrentSafe(context, updated.id, occ, {
           updatedAt: updated.updatedAt,
           status: updated.status,
           recalculationRequired: false
         })
       ),
       TE.chainFirstIOK(() => () => Logger.log(`Persisted status for Workflow ${workflow.id}`)),
-      TE.chainW(() => this.appendStatusChange(context, workflow, updated))
+      TE.chainW(() => this.appendStatusChange(context, workflow, occ, updated))
     )
   }
 
   private appendStatusChange(
     context: TenantContext,
-    workflow: DecoratedWorkflow<{occ: true; workflowTemplate: true}>,
+    workflow: DecoratedWorkflow<{workflowTemplate: true}>,
+    workflowOcc: bigint,
     updated: Workflow
   ): TaskEither<WorkflowRecalculationError, TenantEvent | undefined> {
     if (workflow.status === updated.status || updated.status === WorkflowStatus.EVALUATION_IN_PROGRESS)
@@ -260,7 +261,7 @@ export class WorkflowRecalculationService {
       schemaVersion: 1,
       eventId: generateDeterministicId(`${workflow.id}-${updated.status}-${updated.updatedAt.toISOString()}`),
       workflowId: workflow.id,
-      workflowOcc: workflow.occ,
+      workflowOcc,
       organizationId: context.organizationId,
       type: "workflow.status_changed",
       previousStatus: workflow.status,

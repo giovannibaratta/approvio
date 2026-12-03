@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {
   DecoratedWorkflow,
   BoundaryError,
@@ -30,7 +31,7 @@ export interface WorkflowRepository {
     context: TenantContext,
     workflowId: string,
     includeRef?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>>
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>>
 
   /**
    * Get a workflow by its name.
@@ -42,7 +43,7 @@ export interface WorkflowRepository {
     context: TenantContext,
     workflowName: string,
     includeRef?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>>
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>>
 
   /**
    * List workflows.
@@ -67,7 +68,7 @@ export interface WorkflowRepository {
     workflowId: string,
     data: ConcurrentSafeWorkflowUpdateData,
     includeRef?: T
-  ): TaskEither<WorkflowUpdateError, DecoratedWorkflow<T>>
+  ): TaskEither<WorkflowUpdateError, Versioned<DecoratedWorkflow<T>>>
 
   /**
    * Update a workflow. OCC check is performed before updating the workflow, hence this is always safe to use.
@@ -84,7 +85,7 @@ export interface WorkflowRepository {
     occCheck: bigint,
     data: ConcurrentUnsafeWorkflowUpdateData,
     includeRef?: T
-  ): TaskEither<WorkflowUpdateError, DecoratedWorkflow<T>>
+  ): TaskEither<WorkflowUpdateError, Versioned<DecoratedWorkflow<T>>>
 
   countActiveWorkflowsByTemplateId(
     context: TenantContext,
@@ -242,7 +243,7 @@ export interface ListWorkflowsRequest<TInclude extends WorkflowDecoratorSelector
 }
 
 export interface ListWorkflowsResponseRepo<TInclude extends WorkflowDecoratorSelector> {
-  workflows: ReadonlyArray<DecoratedWorkflow<TInclude>>
+  workflows: ReadonlyArray<Versioned<DecoratedWorkflow<TInclude>>>
   total: number
 }
 

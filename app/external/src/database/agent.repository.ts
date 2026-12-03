@@ -1,6 +1,7 @@
+import type {Versioned} from "@services/versioned"
 import {fromPromise, fromEitherPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
-import {Agent, DecoratedAgent, TenantContext} from "@domain"
+import {Agent, TenantContext} from "@domain"
 import {AgentCreateError, AgentGetError, AgentRepository, AgentUpdateError} from "@services"
 import {Agent as PrismaAgent, Prisma} from "@prisma/client"
 import * as E from "fp-ts/Either"
@@ -20,7 +21,7 @@ export class AgentDbRepository implements AgentRepository {
     return pipe(agent, TE.right, TE.chainW(this.persistAgentTask()), TE.chainEitherKW(mapAgentToDomain))
   }
 
-  getAgentByName(context: TenantContext, agentName: string): TE.TaskEither<AgentGetError, DecoratedAgent<{occ: true}>> {
+  getAgentByName(context: TenantContext, agentName: string): TE.TaskEither<AgentGetError, Versioned<Agent>> {
     return pipe(
       fromPromise(
         () =>
@@ -30,11 +31,11 @@ export class AgentDbRepository implements AgentRepository {
         this.mapGetError
       ),
       chainNullableToLeft("agent_not_found" as const),
-      TE.chainEitherKW(mapToDecoratedAgent)
+      TE.chainEitherKW(mapVersionedAgent)
     )
   }
 
-  getAgentById(context: TenantContext, agentId: string): TE.TaskEither<AgentGetError, DecoratedAgent<{occ: true}>> {
+  getAgentById(context: TenantContext, agentId: string): TE.TaskEither<AgentGetError, Versioned<Agent>> {
     return pipe(
       fromPromise(
         () =>
@@ -44,18 +45,19 @@ export class AgentDbRepository implements AgentRepository {
         this.mapGetError
       ),
       chainNullableToLeft("agent_not_found" as const),
-      TE.chainEitherKW(mapToDecoratedAgent)
+      TE.chainEitherKW(mapVersionedAgent)
     )
   }
 
   updateAgent(
     context: TenantContext,
-    agent: DecoratedAgent<{occ: true}>
-  ): TE.TaskEither<AgentUpdateError, DecoratedAgent<{occ: true}>> {
+    agent: Agent,
+    expectedOcc: bigint
+  ): TE.TaskEither<AgentUpdateError, Versioned<Agent>> {
     return fromEitherPromise(
       async () => {
         const updatedAgent = await this.dbClient.cx.agent.update({
-          where: {id: agent.id, organizationId: context.organizationId, occ: agent.occ},
+          where: {id: agent.id, organizationId: context.organizationId, occ: expectedOcc},
           data: {
             status: agent.status,
             roles: mapRolesToPrisma(agent.roles),
@@ -64,7 +66,7 @@ export class AgentDbRepository implements AgentRepository {
           }
         })
 
-        return mapToDecoratedAgent(updatedAgent)
+        return mapVersionedAgent(updatedAgent)
       },
       error => {
         if (isPrismaRecordNotFoundError(error, Prisma.ModelName.Agent)) return "concurrent_modification_error" as const
@@ -106,9 +108,9 @@ export class AgentDbRepository implements AgentRepository {
   }
 }
 
-function mapToDecoratedAgent(record: PrismaAgent) {
+function mapVersionedAgent(record: PrismaAgent) {
   return pipe(
     mapAgentToDomain(record),
-    E.map(agent => ({...agent, occ: record.occ}))
+    E.map(entity => ({...entity, occ: record.occ}))
   )
 }

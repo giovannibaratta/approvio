@@ -1,6 +1,7 @@
+import type {Versioned} from "../versioned"
 import {
-  DecoratedWorkflow,
   Workflow,
+  DecoratedWorkflow,
   WorkflowDecoratorSelector,
   WorkflowFactory,
   WorkflowTemplateSummary,
@@ -119,7 +120,7 @@ export class WorkflowService {
     context: TenantContext,
     identifier: string,
     includeRef?: T
-  ): TaskEither<WorkflowGetError, DecoratedWorkflow<T>> {
+  ): TaskEither<WorkflowGetError, Versioned<DecoratedWorkflow<T>>> {
     const isUuid = isUUIDv7(identifier)
 
     const repoGetWorkflow = (value: string) =>
@@ -127,7 +128,7 @@ export class WorkflowService {
         ? this.workflowRepo.getWorkflowById(context, value, includeRef)
         : this.workflowRepo.getWorkflowByName(context, value, includeRef)
 
-    return this.transactionManager.execute<WorkflowGetError, DecoratedWorkflow<T>>(context, () =>
+    return this.transactionManager.execute<WorkflowGetError, Versioned<DecoratedWorkflow<T>>>(context, () =>
       pipe(identifier, TE.right, TE.chainW(repoGetWorkflow))
     )
   }
@@ -168,7 +169,10 @@ export class WorkflowService {
       () =>
         pipe(
           this.workflowRepo.listWorkflows(request, repoRequest),
-          TE.map(({workflows, total}) => ({workflows, pagination: {...pagination, total}}))
+          TE.map(({workflows, total}) => ({
+            workflows,
+            pagination: {...pagination, total}
+          }))
         ),
       {isolationLevel: "RepeatableRead"}
     )

@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {
   WorkflowTemplate,
   WorkflowTemplateValidationError,
@@ -12,7 +13,6 @@ import {CryptoError} from "../encryption/interfaces"
 import {RequestorAwareRequest} from "@services/shared/types"
 import {TaskEither} from "fp-ts/TaskEither"
 import {Option} from "fp-ts/Option"
-import {Versioned} from "@domain"
 import {SortBy, SortDirection} from "@approvio/api"
 import {TransactionError} from "../transaction/interfaces"
 
@@ -95,12 +95,14 @@ export interface WorkflowTemplateRepository {
   /**
    * Prepares an update outside the caller transaction. The returned write checks OCC
    * when executed in the caller transaction; preparation does not reserve a version.
-   * @param template The versioned workflow template with updates to apply
+   * @param template The workflow template with updates to apply
+   * @param expectedOcc The persisted version that the update must match
    * @returns A database-only update execution; OCC is checked when it runs
    */
   createDeferredUpdateExecution(
     context: TenantContext,
-    template: Versioned<WorkflowTemplate>
+    template: WorkflowTemplate,
+    expectedOcc: bigint
   ): TaskEither<
     WorkflowTemplateUpdateExecutionError,
     DeferredWorkflowTemplateWrite<WorkflowTemplateUpdateExecutionError>
@@ -126,7 +128,8 @@ export interface WorkflowTemplateRepository {
   createDeferredUpdateAndCreateExecution(
     context: TenantContext,
     data: {
-      existingTemplate: Versioned<WorkflowTemplate>
+      existingTemplate: WorkflowTemplate
+      expectedOcc: bigint
       newTemplate: WorkflowTemplate
     }
   ): TaskEither<

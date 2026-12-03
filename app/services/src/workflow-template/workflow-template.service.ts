@@ -1,3 +1,4 @@
+import type {Versioned} from "../versioned"
 import {Inject, Injectable} from "@nestjs/common"
 import {AuthorizationError} from "@services/error"
 import {pipe} from "fp-ts/function"
@@ -39,7 +40,6 @@ import {
   WorkflowGetError
 } from "../workflow/interfaces"
 import {UnknownError, PaginationError} from "@services/error"
-import {Versioned} from "@domain"
 import {validateUserEntity} from "@services/shared/types"
 import {TRANSACTION_MANAGER_TOKEN, TenantTransactionManager, TransactionError} from "../transaction/interfaces"
 import {inTransaction} from "../transaction/in-transaction"
@@ -203,18 +203,11 @@ export class WorkflowTemplateService {
             return TE.right(undefined)
           }),
           // Simulate the deprecation in the domain
-          TE.bindW("deprecatedVersion", ({activeTemplate}) =>
+          TE.bindW("deprecatedVersion", ({activeTemplate: {occ: _occ, ...activeTemplate}}) =>
             TE.fromEither(markTemplateForDeprecation(activeTemplate, request.cancelWorkflows ?? false))
           ),
-          TE.bindW("deprecatedVersionWithOcc", ({deprecatedVersion, activeTemplate}) =>
-            TE.right({
-              ...deprecatedVersion,
-              // Re-inject the expected OCC that must be validated during the actual update
-              occ: activeTemplate.occ
-            })
-          ),
           // Generate the new active template that will replace the existing one
-          TE.bindW("newVersion", ({activeTemplate}) =>
+          TE.bindW("newVersion", ({activeTemplate: {occ: _occ, ...activeTemplate}}) =>
             TE.fromEither(
               WorkflowTemplateFactory.newWorkflowTemplate({
                 ...activeTemplate,
@@ -224,10 +217,11 @@ export class WorkflowTemplateService {
             )
           ),
           // Atomically update the existing template and create the new one
-          TE.chainW(({deprecatedVersionWithOcc, newVersion}) =>
+          TE.chainW(({deprecatedVersion, activeTemplate, newVersion}) =>
             pipe(
               this.workflowTemplateRepository.createDeferredUpdateAndCreateExecution(request, {
-                existingTemplate: deprecatedVersionWithOcc,
+                existingTemplate: deprecatedVersion,
+                expectedOcc: activeTemplate.occ,
                 newTemplate: newVersion
               }),
               TE.map(write => ({newVersion, write}))
@@ -309,14 +303,13 @@ export class WorkflowTemplateService {
         this.workflowTemplateRepository.getWorkflowTemplateById(context, templateId)
       ),
       TE.chainW(deferred => deferred.resolve),
-      TE.chainW(template =>
+      TE.chainW(({occ, ...entity}) =>
         pipe(
-          markTemplateAsDeprecated(template),
+          markTemplateAsDeprecated(entity),
           TE.fromEither,
-          TE.map(deprecatedTemplate => ({...deprecatedTemplate, occ: template.occ}))
+          TE.chainW(template => this.workflowTemplateRepository.createDeferredUpdateExecution(context, template, occ))
         )
       ),
-      TE.chainW(template => this.workflowTemplateRepository.createDeferredUpdateExecution(context, template)),
       inTransaction(
         this.transactionManager,
         context,
@@ -356,7 +349,6 @@ export class WorkflowTemplateService {
   > {
     const getActiveWorkflowsForTemplate = () =>
       this.workflowRepository.listWorkflows(context, {
-        include: {occ: true},
         filters: {includeOnlyNonTerminalState: true, workflowTemplateId: templateId}
       })
 
@@ -403,14 +395,11 @@ export class WorkflowTemplateService {
       ),
       TE.chainW(deferred => deferred.resolve),
       TE.bindTo("activeTemplate"),
-      TE.bindW("deprecatedVersion", ({activeTemplate}) =>
+      TE.bindW("deprecatedVersion", ({activeTemplate: {occ: _occ, ...activeTemplate}}) =>
         TE.fromEither(markTemplateForDeprecation(activeTemplate, request.cancelWorkflows ?? false))
       ),
-      TE.bindW("deprecatedVersionWithOcc", ({deprecatedVersion, activeTemplate}) =>
-        TE.right({...deprecatedVersion, occ: activeTemplate.occ})
-      ),
-      TE.chainW(({deprecatedVersionWithOcc}) =>
-        this.workflowTemplateRepository.createDeferredUpdateExecution(request, deprecatedVersionWithOcc)
+      TE.chainW(({deprecatedVersion, activeTemplate}) =>
+        this.workflowTemplateRepository.createDeferredUpdateExecution(request, deprecatedVersion, activeTemplate.occ)
       ),
       inTransaction(this.transactionManager, request, write => write()),
       logSuccess("Workflow template deprecated", "WorkflowTemplateService", t => ({id: t.id}))

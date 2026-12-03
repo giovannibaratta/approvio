@@ -69,19 +69,18 @@ type UnprefixedWorkflowActionSlackTaskValidationError =
 export class WorkflowActionSlackTaskFactory {
   static newWorkflowActionSlackTask(
     data: Omit<WorkflowActionSlackPendingTaskData, "status" | "retryCount" | "createdAt" | "updatedAt" | "errorReason">
-  ): Either<WorkflowActionSlackTaskValidationError, DecoratedWorkflowActionSlackPendingTask<{occ: true}>> {
+  ): Either<WorkflowActionSlackTaskValidationError, WorkflowActionSlackPendingTaskData> {
     const now = new Date()
 
-    const entity: DecoratedWorkflowActionSlackPendingTask<{occ: true}> = {
+    const entity: WorkflowActionSlackPendingTaskData = {
       ...data,
       status: TaskStatus.READY,
       retryCount: 0,
       createdAt: now,
-      updatedAt: now,
-      occ: 0n
+      updatedAt: now
     }
 
-    const validated = WorkflowActionSlackTaskFactory.validate<{occ: true}>(entity)
+    const validated = WorkflowActionSlackTaskFactory.validate(entity)
 
     if (isLeft(validated)) return validated
 
