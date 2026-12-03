@@ -1,9 +1,5 @@
 import {Brand, isUUIDv7} from "@utils"
 
-export type Versioned<T> = T & {
-  readonly occ: bigint
-}
-
 export interface TenantContext {
   readonly organizationId: OrganizationId
 }

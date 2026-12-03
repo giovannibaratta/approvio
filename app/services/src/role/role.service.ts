@@ -277,13 +277,13 @@ export class RoleService {
             )
           )
         ),
-        TE.bindW("updatedAgent", ({currentAgent, boundRolesToAssign}) =>
-          TE.fromEither(AgentFactory.assignRoles<{occ: true}>(currentAgent, boundRolesToAssign))
+        TE.bindW("updatedAgent", ({currentAgent: {occ: _occ, ...currentAgent}, boundRolesToAssign}) =>
+          TE.fromEither(AgentFactory.assignRoles(currentAgent, boundRolesToAssign))
         ),
         TE.bindW("actor", ({request}) => TE.right(extractActorDetails(request.requestor))),
-        TE.bindW("persistedAgent", ({updatedAgent, actor, newRolesOnly}) =>
+        TE.bindW("persistedAgent", ({updatedAgent, currentAgent, actor, newRolesOnly}) =>
           pipe(
-            this.agentRoleRepo.updateAgent(request.context, updatedAgent),
+            this.agentRoleRepo.updateAgent(request.context, updatedAgent, currentAgent.occ),
             TE.chainFirstW(() =>
               this.persistAgentRolesAuditLog(
                 request.context,
@@ -429,13 +429,13 @@ export class RoleService {
             )
           )
         ),
-        TE.bindW("updatedAgent", ({currentAgent, boundRolesToRemove}) =>
-          TE.fromEither(AgentFactory.removeRoles<{occ: true}>(currentAgent, boundRolesToRemove))
+        TE.bindW("updatedAgent", ({currentAgent: {occ: _occ, ...currentAgent}, boundRolesToRemove}) =>
+          TE.fromEither(AgentFactory.removeRoles(currentAgent, boundRolesToRemove))
         ),
         TE.bindW("actor", ({request}) => TE.right(extractActorDetails(request.requestor))),
-        TE.bindW("persistedAgent", ({updatedAgent, actor, removedRolesOnly}) =>
+        TE.bindW("persistedAgent", ({updatedAgent, currentAgent, actor, removedRolesOnly}) =>
           pipe(
-            this.agentRoleRepo.updateAgent(request.context, updatedAgent),
+            this.agentRoleRepo.updateAgent(request.context, updatedAgent, currentAgent.occ),
             TE.chainFirstW(() =>
               this.persistAgentRolesAuditLog(
                 request.context,

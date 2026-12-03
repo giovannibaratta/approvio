@@ -15,7 +15,6 @@ import {
 } from "@domain"
 import {ConcurrentModificationError, UnknownError, RepositoryDependencyError} from "@services/error"
 import {GetGroupRepoError} from "@services/group/interfaces"
-import {Versioned} from "@domain"
 import {UserGetError} from "@services/user/interfaces"
 import {AgentGetError, AgentKeyDecodeError} from "@services/agent/interfaces"
 import {TaskEither} from "fp-ts/TaskEither"
@@ -51,7 +50,7 @@ export type MembershipRemoveError =
 export const GROUP_MEMBERSHIP_REPOSITORY_TOKEN = "GROUP_MEMBERSHIP_REPOSITORY_TOKEN"
 
 export interface AddMembershipRepoRequest {
-  readonly group: Versioned<Group>
+  readonly group: Group
   readonly memberships: ReadonlyArray<Membership>
 }
 
@@ -61,7 +60,7 @@ export interface RemoveMembershipRepoRequest {
 }
 
 interface GroupMembershipResult {
-  readonly group: Versioned<Group>
+  readonly group: Group
   readonly memberships: ReadonlyArray<Membership>
 }
 

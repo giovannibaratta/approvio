@@ -44,16 +44,15 @@ describe("WorkflowActionEmailTaskFactory", () => {
         expect(result).toBeRightOf(expect.objectContaining(taskData))
       })
 
-      it("should return a valid entity when validating a decorated entity", () => {
-        // Given: a decorated entity for the workflow action email task
-        const decoratedTask: DecoratedWorkflowActionEmailTask<{occ: true}> = {
+      it("should return a valid entity when validating a task", () => {
+        // Given: a workflow action email task
+        const decoratedTask: DecoratedWorkflowActionEmailTask<{lock: false}> = {
           ...baseTaskData,
           id: "task-123",
           status: TaskStatus.SUCCEEDED,
           retryCount: 0,
           createdAt: new Date(),
-          updatedAt: new Date(),
-          occ: 1n
+          updatedAt: new Date()
         }
 
         // When:
@@ -63,17 +62,16 @@ describe("WorkflowActionEmailTaskFactory", () => {
         expect(result).toBeRight()
       })
 
-      it("should return a valid entity when validating a decorated entity with an error reason", () => {
-        // Given: a decorated entity for the workflow action email task with an error reason
-        const decoratedTask: DecoratedWorkflowActionEmailTask<{occ: true}> = {
+      it("should return a valid entity when validating a task with an error reason", () => {
+        // Given: a workflow action email task with an error reason
+        const decoratedTask: DecoratedWorkflowActionEmailTask<{lock: false}> = {
           ...baseTaskData,
           id: "task-123",
           status: TaskStatus.FAILED,
           retryCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
-          errorReason: "Some error",
-          occ: 1n
+          errorReason: "Some error"
         }
 
         // When:
@@ -148,14 +146,13 @@ describe("WorkflowActionEmailTaskFactory", () => {
 
       it("should return a validation error when the lockedBy is too long", () => {
         // Given: a decorated entity with a lockedBy that is too long
-        const decoratedTask: DecoratedWorkflowActionEmailTask<{occ: true; lock: true}> = {
+        const decoratedTask: DecoratedWorkflowActionEmailTask<{lock: true}> = {
           ...baseTaskData,
           id: "task-123",
           status: TaskStatus.READY,
           retryCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
-          occ: 1n,
           lock: {
             lockedBy: "a".repeat(1025),
             lockedAt: new Date()
@@ -171,14 +168,13 @@ describe("WorkflowActionEmailTaskFactory", () => {
 
       it("should return a validation error when the lockedBy is empty", () => {
         // Given: a decorated entity with an empty lockedBy
-        const decoratedTask: DecoratedWorkflowActionEmailTask<{occ: true; lock: true}> = {
+        const decoratedTask: DecoratedWorkflowActionEmailTask<{lock: true}> = {
           ...baseTaskData,
           id: "task-123",
           status: TaskStatus.READY,
           retryCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
-          occ: 1n,
           lock: {
             lockedBy: "",
             lockedAt: new Date()
@@ -194,14 +190,13 @@ describe("WorkflowActionEmailTaskFactory", () => {
 
       it("should return a validation error when the lockedBy has an invalid format", () => {
         // Given: a decorated entity with a lockedBy that has an invalid format
-        const decoratedTask: DecoratedWorkflowActionEmailTask<{occ: true; lock: true}> = {
+        const decoratedTask: DecoratedWorkflowActionEmailTask<{lock: true}> = {
           ...baseTaskData,
           id: "task-123",
           status: TaskStatus.READY,
           retryCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
-          occ: 1n,
           lock: {
             lockedBy: "-invalid-format",
             lockedAt: new Date()

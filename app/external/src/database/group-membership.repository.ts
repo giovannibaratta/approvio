@@ -142,7 +142,7 @@ export class GroupMembershipDbRepository implements GroupMembershipRepository {
     request: AddMembershipRepoRequest
   ): TE.TaskEither<MembershipAddError, GroupWithMemberships> {
     return fromEitherPromise(
-      () => this.createMembershipWithOccCheck(context, request),
+      () => this.createMemberships(context, request),
       error => this.mapAddError(error)
     )
   }
@@ -160,7 +160,7 @@ export class GroupMembershipDbRepository implements GroupMembershipRepository {
     )
   }
 
-  private async createMembershipWithOccCheck(
+  private async createMemberships(
     context: TenantContext,
     request: AddMembershipRepoRequest
   ): Promise<E.Either<MembershipAddError, GroupWithMemberships>> {
@@ -311,7 +311,7 @@ function mapToVersionedDomainWithMembership(
           ...group.groupMemberships.map(mapUserMembershipToDomain),
           ...group.agentGroupMemberships.map(mapAgentMembershipToDomain)
         ]),
-        E.map(memberships => ({group: {...validated, occ: group.occ}, memberships: [...memberships]}))
+        E.map(memberships => ({group: validated, memberships: [...memberships]}))
       )
     )
   )

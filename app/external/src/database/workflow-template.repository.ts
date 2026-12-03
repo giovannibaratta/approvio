@@ -1,3 +1,4 @@
+import type {Versioned} from "@services/versioned"
 import {
   WorkflowTemplate,
   WorkflowTemplateValidationError,
@@ -7,8 +8,7 @@ import {
   WorkflowTemplateFactory,
   WorkflowTemplateSummary,
   BoundaryError,
-  TenantContext,
-  Versioned
+  TenantContext
 } from "@domain"
 import {chainNullableToLeft} from "@external/database/utils"
 import {Injectable, Logger} from "@nestjs/common"
@@ -207,14 +207,15 @@ export class WorkflowTemplateDbRepository implements WorkflowTemplateRepository 
 
   createDeferredUpdateExecution(
     context: TenantContext,
-    template: Versioned<WorkflowTemplate>
+    template: WorkflowTemplate,
+    expectedOcc: bigint
   ): TaskEither<
     WorkflowTemplateUpdateExecutionError,
     DeferredWorkflowTemplateWrite<WorkflowTemplateUpdateExecutionError>
   > {
     return pipe(
       this.encryptActions(context, template),
-      TE.map((encActions: string) => () => this.updateWorkflowTemplateTask(template, encActions))
+      TE.map((encActions: string) => () => this.updateWorkflowTemplateTask(template, expectedOcc, encActions))
     )
   }
 
@@ -301,7 +302,7 @@ export class WorkflowTemplateDbRepository implements WorkflowTemplateRepository 
 
   createDeferredUpdateAndCreateExecution(
     context: TenantContext,
-    data: {existingTemplate: Versioned<WorkflowTemplate>; newTemplate: WorkflowTemplate}
+    data: {existingTemplate: WorkflowTemplate; expectedOcc: bigint; newTemplate: WorkflowTemplate}
   ): TaskEither<
     WorkflowTemplateUpdateExecutionError | WorkflowTemplateCreateExecutionError,
     DeferredWorkflowTemplateWrite<WorkflowTemplateUpdateExecutionError | WorkflowTemplateCreateExecutionError>
@@ -314,7 +315,7 @@ export class WorkflowTemplateDbRepository implements WorkflowTemplateRepository 
         ({existingActions, newActions}) =>
           () =>
             pipe(
-              this.updateWorkflowTemplateTask(data.existingTemplate, existingActions),
+              this.updateWorkflowTemplateTask(data.existingTemplate, data.expectedOcc, existingActions),
               TE.chainW(() => this.persistWorkflowTemplate(data.newTemplate, newActions)),
               TE.chainEitherKW(record => mapToDomainVersionedWorkflowTemplate(record, data.newTemplate.actions))
             )
@@ -367,14 +368,15 @@ export class WorkflowTemplateDbRepository implements WorkflowTemplateRepository 
   }
 
   private updateWorkflowTemplateTask(
-    template: Versioned<WorkflowTemplate>,
+    template: WorkflowTemplate,
+    expectedOcc: bigint,
     encActions: string
   ): TaskEither<WorkflowTemplateUpdateExecutionError, Versioned<WorkflowTemplate>> {
     return pipe(
       fromPromise(
         () =>
           this.dbClient.cx.workflowTemplate.update({
-            where: {organizationId_id: {organizationId: template.organizationId, id: template.id}, occ: template.occ},
+            where: {organizationId_id: {organizationId: template.organizationId, id: template.id}, occ: expectedOcc},
             data: {...mapWorkflowTemplateToPrisma(template), encActions, occ: {increment: 1}}
           }),
         error => {
@@ -585,7 +587,7 @@ function mapToDomainVersionedWorkflowTemplate(
       createdAt: record.createdAt,
       updatedAt: record.updatedAt
     }),
-    E.map(template => ({...template, occ: record.occ}))
+    E.map(entity => ({...entity, occ: record.occ}))
   )
 }
 

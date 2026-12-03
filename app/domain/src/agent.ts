@@ -3,7 +3,7 @@ import {Either, left, right} from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
 import * as E from "fp-ts/Either"
 import {KeyPairSyncResult} from "crypto"
-import {isUUIDv7, PrefixUnion, DecorableEntity, isDecoratedWith} from "@utils"
+import {isUUIDv7, PrefixUnion} from "@utils"
 import {generateKeyPairSync} from "crypto"
 import {UnconstrainedBoundRole, RoleFactory, RoleValidationError, MAX_ROLES_PER_ENTITY} from "./role"
 import {v7 as uuidv7} from "uuid"
@@ -34,39 +34,17 @@ interface AgentCreateData {
 type AgentNameValidationError = PrefixUnion<"agent", "name_empty" | "name_too_long" | "name_cannot_be_uuid">
 type IdValidationError = PrefixUnion<"agent", "invalid_uuid">
 type KeyGenerationError = PrefixUnion<"agent", "key_generation_failed">
-type OccValidationError = PrefixUnion<"agent", "invalid_occ">
 type TenantValidationError = PrefixUnion<"agent", "invalid_organization_id" | "role_organization_mismatch">
 type StatusValidationError = PrefixUnion<"agent", "invalid_status" | "update_before_create">
 
 export type AgentValidationError =
   | IdValidationError
   | AgentNameValidationError
-  | OccValidationError
   | TenantValidationError
   | StatusValidationError
   | PrefixUnion<"agent", RoleValidationError>
 export type AgentCreateValidationError = AgentNameValidationError | TenantValidationError
 export type AgentCreationError = KeyGenerationError | AgentNameValidationError
-
-export interface AgentDecorators {
-  occ: bigint
-}
-
-export type AgentDecoratorSelector = Partial<Record<keyof AgentDecorators, boolean>>
-
-export type DecoratedAgent<T extends AgentDecoratorSelector> = DecorableEntity<Agent, AgentDecorators, T>
-
-export function isDecoratedAgent<K extends keyof AgentDecorators>(
-  agent: DecoratedAgent<AgentDecoratorSelector>,
-  key: K,
-  options?: AgentDecoratorSelector
-): agent is DecoratedAgent<AgentDecoratorSelector & Record<K, true>> {
-  return isDecoratedWith<DecoratedAgent<AgentDecoratorSelector>, AgentDecorators, AgentDecoratorSelector, K>(
-    agent,
-    key,
-    options
-  )
-}
 
 export class AgentFactory {
   /**
@@ -127,13 +105,13 @@ export class AgentFactory {
    * @param data The agent data to validate
    * @returns Either validation error or validated agent
    */
-  static validate<T extends AgentDecoratorSelector>(
-    data: Omit<DecoratedAgent<T>, "roles" | "status" | "organizationId"> & {
+  static validate(
+    data: Omit<Agent, "roles" | "status" | "organizationId"> & {
       readonly organizationId: string
       readonly roles: unknown
       readonly status: unknown
     }
-  ): Either<AgentValidationError, DecoratedAgent<T>> {
+  ): Either<AgentValidationError, Agent> {
     return pipe(
       E.Do,
       E.bindW("validatedId", () => this.validateId(data.id)),
@@ -141,29 +119,20 @@ export class AgentFactory {
       E.bindW("validatedAgentName", () => this.validateAgentName(data.agentName)),
       E.bindW("validatedRoles", () => this.validateRoles(data.roles)),
       E.bindW("validatedStatus", () => this.validateStatus(data.status)),
-      E.bindW(
-        "baseObj",
-        ({validatedId, validatedOrganizationId, validatedAgentName, validatedRoles, validatedStatus}) => {
-          if (validatedRoles.some(role => role.scope.organizationId !== validatedOrganizationId))
-            return E.left<AgentValidationError>("agent_role_organization_mismatch")
-          if (data.createdAt > data.updatedAt) return E.left<AgentValidationError>("agent_update_before_create")
-          return E.right({
-            ...data,
-            id: validatedId,
-            organizationId: validatedOrganizationId,
-            agentName: validatedAgentName,
-            status: validatedStatus,
-            roles: validatedRoles
-          })
-        }
-      ),
-      E.bindW("validatedOcc", ({baseObj}) => this.validateOcc(baseObj)),
-      E.map(({baseObj, validatedOcc}) => {
-        const agent = {
-          ...baseObj,
-          occ: validatedOcc
-        }
-        return agent
+      E.chainW(({validatedId, validatedOrganizationId, validatedAgentName, validatedRoles, validatedStatus}) => {
+        if (validatedRoles.some(role => role.scope.organizationId !== validatedOrganizationId))
+          return E.left<AgentValidationError>("agent_role_organization_mismatch")
+        if (data.createdAt > data.updatedAt) return E.left<AgentValidationError>("agent_update_before_create")
+        return E.right({
+          publicKey: data.publicKey,
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+          id: validatedId,
+          organizationId: validatedOrganizationId,
+          agentName: validatedAgentName,
+          status: validatedStatus,
+          roles: validatedRoles
+        })
       })
     )
   }
@@ -174,14 +143,14 @@ export class AgentFactory {
 
   /**
    * Creates a new Agent with additional roles assigned (additive operation)
-   * @param agent Existing agent (can be regular Agent or DecoratedAgent with occ)
+   * @param agent Existing agent
    * @param newRoles Array of new roles to add
-   * @returns Either validation error or new Agent/DecoratedAgent with roles added (preserves input type)
+   * @returns Either validation error or new Agent with roles added
    */
-  static assignRoles<T extends AgentDecoratorSelector>(
-    agent: DecoratedAgent<T>,
+  static assignRoles(
+    agent: Agent,
     newRoles: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<AgentValidationError, DecoratedAgent<T>> {
+  ): Either<AgentValidationError, Agent> {
     const consolidatedRoles = RoleFactory.consolidateRoles([...agent.roles, ...newRoles])
 
     if (consolidatedRoles.length > MAX_ROLES_PER_ENTITY) return left("agent_role_total_roles_exceed_maximum")
@@ -197,14 +166,14 @@ export class AgentFactory {
 
   /**
    * Creates a new Agent with specified roles removed
-   * @param agent Existing agent (can be regular Agent or DecoratedAgent with occ)
+   * @param agent Existing agent
    * @param rolesToRemove Array of roles to remove (matched by name and scope)
-   * @returns Either validation error or new Agent/DecoratedAgent with roles removed (preserves input type)
+   * @returns Either validation error or new Agent with roles removed
    */
-  static removeRoles<T extends AgentDecoratorSelector>(
-    agent: DecoratedAgent<T>,
+  static removeRoles(
+    agent: Agent,
     rolesToRemove: ReadonlyArray<UnconstrainedBoundRole>
-  ): Either<AgentValidationError, DecoratedAgent<T>> {
+  ): Either<AgentValidationError, Agent> {
     const remainingRoles = agent.roles.filter(existingRole => {
       return !rolesToRemove.some(
         roleToRemove =>
@@ -279,16 +248,5 @@ export class AgentFactory {
       rolesData => RoleFactory.validateBoundRoles(rolesData),
       E.mapLeft(error => ("agent_" + error) as AgentValidationError)
     )
-  }
-
-  private static validateOcc<T extends AgentDecoratorSelector>(
-    data: DecoratedAgent<T>
-  ): Either<AgentValidationError, bigint | undefined> {
-    if (isDecoratedAgent(data, "occ", {occ: true})) {
-      if (typeof data.occ !== "bigint") return left("agent_invalid_occ")
-      return right(data.occ)
-    }
-
-    return right(undefined)
   }
 }

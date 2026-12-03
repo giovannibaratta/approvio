@@ -592,6 +592,7 @@ describe("Agent Authentication Integration", () => {
         it("should return new tokens for valid refresh token and DPoP", async () => {
           // Given: Agent with active refresh token
           const {plainToken, tokenId} = await setupAgentWithRefreshToken()
+          const {occ} = await prisma.agentRefreshToken.update({where: {id: tokenId}, data: {occ: {increment: 1}}})
 
           // Create valid DPoP
           const dpopJwt = await createDpopJwt(testAgent.privateKey, testAgent.publicKey, {
@@ -617,6 +618,7 @@ describe("Agent Authentication Integration", () => {
           // Verify token became used
           const usedToken = await prisma.agentRefreshToken.findUnique({where: {id: tokenId}})
           expect(usedToken?.status).toBe(RefreshTokenStatus.USED)
+          expect(usedToken?.occ).toBe(occ + 1n)
         })
 
         it("should return 400/401 when DPoP is invalid", async () => {

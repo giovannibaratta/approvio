@@ -1,6 +1,6 @@
+import type {Versioned} from "../versioned"
 import {
   QuotaFactory,
-  Versioned,
   AuthenticatedEntity,
   OrgRole,
   User,
@@ -82,7 +82,7 @@ export class QuotaService {
     context: TenantContext,
     targetNode: Node,
     quotaType: SupportedQuotaType
-  ): TE.TaskEither<QuotaGetError, Versioned<Quota> | undefined> {
+  ): TE.TaskEither<QuotaGetError, Quota | undefined> {
     return pipe(
       this.hierarchyService.getParents(targetNode, context),
       // Build the entire chain for which a quota could be potentially returned
@@ -91,7 +91,7 @@ export class QuotaService {
       // Starting from the most specific node, search for a quota at each level
       // up to the root (Orgs)
       TE.chain(nodes => {
-        return nodes.reduce<TE.TaskEither<QuotaGetError, Versioned<Quota> | undefined>>(
+        return nodes.reduce<TE.TaskEither<QuotaGetError, Quota | undefined>>(
           (acc, currentNode) =>
             pipe(
               acc,
@@ -104,6 +104,7 @@ export class QuotaService {
                   TE.chain(identifier =>
                     pipe(
                       this.quotaRepo.getQuota(context, identifier),
+                      TE.map(({occ: _occ, ...entity}) => entity),
                       TE.orElse(error => (error === "quota_not_found" ? TE.right(undefined) : TE.left(error)))
                     )
                   )
@@ -258,10 +259,10 @@ export class QuotaService {
         TE.chain(() =>
           pipe(
             this.quotaRepo.getQuotaById(context, id),
-            TE.chain(existingQuota =>
+            TE.chain(({occ, ...entity}) =>
               pipe(
-                TE.fromEither(QuotaFactory.validate({...existingQuota, limit: limit ?? existingQuota.limit})),
-                TE.chain(updatedQuota => this.quotaRepo.updateQuota(context, updatedQuota, existingQuota.occ))
+                TE.fromEither(QuotaFactory.validate({...entity, limit: limit ?? entity.limit})),
+                TE.chain(updatedQuota => this.quotaRepo.updateQuota(context, updatedQuota, occ))
               )
             )
           )

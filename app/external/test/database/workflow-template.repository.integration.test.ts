@@ -106,7 +106,7 @@ describe("WorkflowTemplateDbRepository Integration", () => {
     expect(decrypt).toHaveBeenCalledTimes(1)
 
     // When: the caller tries to persist that stale object.
-    const staleWrite = unwrapRight(await repository.createDeferredUpdateExecution(context, resolved)())
+    const staleWrite = unwrapRight(await repository.createDeferredUpdateExecution(context, resolved, resolved.occ)())
     const result = await transactions.execute(context, staleWrite)()
 
     // Expect: preserving the fetched OCC version prevents overwriting the intervening write.

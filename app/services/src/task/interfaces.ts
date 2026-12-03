@@ -1,17 +1,17 @@
 import {TaskEither} from "fp-ts/TaskEither"
+import {TaskCreation} from "./task-creation"
 import {
-  DecoratedWorkflowActionWebhookTask,
-  DecoratedWorkflowActionEmailTask,
-  DecoratedWorkflowActionSlackTask,
-  DecoratedWorkflowActionSlackPendingTask,
+  WorkflowActionWebhookTaskData,
+  WorkflowActionEmailTask,
+  WorkflowActionSlackTaskData,
+  WorkflowActionSlackPendingTaskData,
   WorkflowActionWebhookTaskValidationError,
   WorkflowActionEmailTaskValidationError,
   WorkflowActionSlackTaskValidationError,
-  DecoratedWorkflowActionWebhookPendingTask,
+  WorkflowActionWebhookPendingTaskData,
   BoundaryError,
   TenantContext,
-  TaskReadyEvent,
-  TaskCreation
+  TaskReadyEvent
 } from "@domain"
 import {UnknownError} from "@services/error"
 import {CryptoError} from "@services/encryption/interfaces"
@@ -83,15 +83,15 @@ interface TaskCreateRequest<T> {
 export type TaskGenerationRequest =
   | {
       readonly kind: "email"
-      readonly request: TaskCreateRequest<DecoratedWorkflowActionEmailTask<{occ: true}>>
+      readonly request: TaskCreateRequest<WorkflowActionEmailTask>
     }
   | {
       readonly kind: "webhook"
-      readonly request: TaskCreateRequest<DecoratedWorkflowActionWebhookPendingTask<{occ: true}>>
+      readonly request: TaskCreateRequest<WorkflowActionWebhookPendingTaskData>
     }
   | {
       readonly kind: "slack"
-      readonly request: TaskCreateRequest<DecoratedWorkflowActionSlackPendingTask<{occ: true}>>
+      readonly request: TaskCreateRequest<WorkflowActionSlackPendingTaskData>
     }
 
 /**
@@ -121,25 +121,19 @@ export interface TaskRepository {
   getWebhookTask(
     context: TenantContext,
     taskId: string
-  ): TaskEither<TaskGetErrorWebhookTask, DecoratedWorkflowActionWebhookTask<{occ: true}>>
+  ): TaskEither<TaskGetErrorWebhookTask, WorkflowActionWebhookTaskData>
 
   /**
    * Retrieves an email task by its ID.
    * @param taskId The unique identifier of the email task.
    * @returns A TaskEither containing the decorated email task or a TaskGetErrorEmailTask.
    */
-  getEmailTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorEmailTask, DecoratedWorkflowActionEmailTask<{occ: true}>>
+  getEmailTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorEmailTask, WorkflowActionEmailTask>
 
   /**
    * Retrieves a slack task by its ID.
    * @param taskId The unique identifier of the slack task.
    * @returns A TaskEither containing the decorated slack task or a TaskGetErrorSlackTask.
    */
-  getSlackTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorSlackTask, DecoratedWorkflowActionSlackTask<{occ: true}>>
+  getSlackTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorSlackTask, WorkflowActionSlackTaskData>
 }

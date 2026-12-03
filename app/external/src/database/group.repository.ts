@@ -9,8 +9,7 @@ import {
   GroupWithEntitiesCount,
   GroupValidationError,
   ListGroupsFilter,
-  TenantContext,
-  Versioned
+  TenantContext
 } from "@domain"
 import {
   CreateGroupRepoError,
@@ -45,7 +44,7 @@ export class GroupDbRepository implements GroupRepository {
       data,
       TE.right,
       TE.chainW(this.persistNewGroupWithMembershipAndUpdateUserTask(context)),
-      TE.chainEitherKW(mapToDomainVersionedGroupWithEntities)
+      TE.chainEitherKW(mapGroupWithEntitiesToDomain)
     )
   }
 
@@ -115,10 +114,7 @@ export class GroupDbRepository implements GroupRepository {
       )
   }
 
-  getGroupById(
-    context: TenantContext,
-    data: GetGroupByIdRepo
-  ): TaskEither<GetGroupRepoError, Versioned<GroupWithEntitiesCount>> {
+  getGroupById(context: TenantContext, data: GetGroupByIdRepo): TaskEither<GetGroupRepoError, GroupWithEntitiesCount> {
     const identifier: Identifier = {type: "id", identifier: data.groupId}
     return this.getGroup(context, {identifier})
   }
@@ -126,7 +122,7 @@ export class GroupDbRepository implements GroupRepository {
   getGroupByName(
     context: TenantContext,
     data: GetGroupByNameRepo
-  ): TaskEither<GetGroupRepoError, Versioned<GroupWithEntitiesCount>> {
+  ): TaskEither<GetGroupRepoError, GroupWithEntitiesCount> {
     const identifier: Identifier = {type: "name", identifier: data.groupName}
     return this.getGroup(context, {identifier})
   }
@@ -185,7 +181,7 @@ export class GroupDbRepository implements GroupRepository {
       TE.right,
       TE.chainW(this.getGroupsByUserIdTask(context)),
       TE.chainEitherKW(groups =>
-        pipe(groups, RA.traverse(E.Applicative)(mapToDomainVersionedGroupWithEntities), E.map(RA.toArray))
+        pipe(groups, RA.traverse(E.Applicative)(mapGroupWithEntitiesToDomain), E.map(RA.toArray))
       )
     )
   }
@@ -228,7 +224,7 @@ export class GroupDbRepository implements GroupRepository {
       TE.right,
       TE.chainW(this.getGroupsByAgentIdTask(context)),
       TE.chainEitherKW(groups =>
-        pipe(groups, RA.traverse(E.Applicative)(mapToDomainVersionedGroupWithEntities), E.map(RA.toArray))
+        pipe(groups, RA.traverse(E.Applicative)(mapGroupWithEntitiesToDomain), E.map(RA.toArray))
       )
     )
   }
@@ -278,13 +274,13 @@ export class GroupDbRepository implements GroupRepository {
   private getGroup(
     context: TenantContext,
     request: GetObjectTaskRequest
-  ): TaskEither<GetGroupRepoError, Versioned<GroupWithEntitiesCount>> {
+  ): TaskEither<GetGroupRepoError, GroupWithEntitiesCount> {
     return pipe(
       request,
       TE.right,
       TE.chainW(this.getObjectTask(context)),
       chainNullableToLeft("group_not_found" as const),
-      TE.chainEitherKW(mapToDomainVersionedGroupWithEntities)
+      TE.chainEitherKW(mapGroupWithEntitiesToDomain)
     )
   }
 
@@ -307,7 +303,7 @@ export class GroupDbRepository implements GroupRepository {
       TE.chainEitherKW(([groups, total]) =>
         pipe(
           groups,
-          RA.traverse(E.Applicative)(mapToDomainVersionedGroupWithEntities),
+          RA.traverse(E.Applicative)(mapGroupWithEntitiesToDomain),
           E.map(groups => ({groups: RA.toArray(groups), total, page, limit}))
         )
       )
@@ -425,9 +421,9 @@ type PrismaGroupWithCount = PrismaGroup & {
   readonly _count: {readonly groupMemberships: number; readonly agentGroupMemberships: number}
 }
 
-function mapToDomainVersionedGroupWithEntities(
+function mapGroupWithEntitiesToDomain(
   record: PrismaGroupWithCount
-): E.Either<GroupValidationError, Versioned<GroupWithEntitiesCount>> {
+): E.Either<GroupValidationError, GroupWithEntitiesCount> {
   return GroupFactory.validate({
     id: record.id,
     organizationId: record.organizationId,
@@ -435,7 +431,6 @@ function mapToDomainVersionedGroupWithEntities(
     description: record.description,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    entitiesCount: record._count.groupMemberships + record._count.agentGroupMemberships,
-    occ: record.occ
+    entitiesCount: record._count.groupMemberships + record._count.agentGroupMemberships
   })
 }

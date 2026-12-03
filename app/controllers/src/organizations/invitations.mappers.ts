@@ -224,7 +224,6 @@ export function generateErrorResponseForInvitation(error: InvitationControllerEr
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_name_cannot_be_uuid":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_invalid_status":

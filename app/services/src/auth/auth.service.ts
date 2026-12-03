@@ -323,7 +323,8 @@ export class AuthService {
             expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000)
           }),
           TE.fromEither,
-          TE.chainW(session => this.sessionRepo.create(session))
+          TE.chainW(session => this.sessionRepo.create(session)),
+          TE.map(({occ: _occ, ...entity}) => entity)
         )
       ),
       TE.bindW("accessToken", ({account, session}) => TE.fromEither(this.generatePlatformJwtToken(account, session))),
@@ -366,9 +367,9 @@ export class AuthService {
     return pipe(
       pipe(
         this.sessionRepo.getByAccountAndPrincipal(accountId, principal.sessionId),
-        TE.chainEitherKW(SessionFactory.requireActive)
+        TE.chainFirstEitherKW(entity => SessionFactory.requireActive(entity))
       ),
-      TE.chainEitherKW(session => {
+      TE.chainEitherKW(({occ, ...session}) => {
         if (session.providerId !== providerId) {
           Logger.warn("Web session context rejected: token provider does not match the session provider", "AuthService")
           return E.left("invalid_credential" as const)
@@ -381,7 +382,7 @@ export class AuthService {
           )
           return E.left("organization_context_changed" as const)
         }
-        return E.right({selectedOrganizationId: session.selectedOrganizationId, occ: session.occ})
+        return E.right({selectedOrganizationId: session.selectedOrganizationId, occ})
       })
     )
   }
@@ -417,10 +418,14 @@ export class AuthService {
         pipe(
           pipe(
             this.sessionRepo.getByAccountAndPrincipal(accountId, principal.sessionId),
-            TE.chainEitherKW(SessionFactory.requireActive)
+            TE.chainFirstEitherKW(entity => SessionFactory.requireActive(entity))
           ),
-          TE.chainEitherKW(session => SessionFactory.switchContext(session, targetOrganizationId, expectedOcc)),
-          TE.chainW(session => this.sessionRepo.updateContext(session))
+          TE.chainEitherKW(({occ, ...entity}) =>
+            occ === expectedOcc
+              ? SessionFactory.switchContext(entity, targetOrganizationId)
+              : E.left("organization_context_changed" as const)
+          ),
+          TE.chainW(session => this.sessionRepo.updateContext(session, expectedOcc))
         )
       ),
       TE.bindW("accessToken", ({user, session}) => this.generateJwtToken(user, providerId, session)),
@@ -454,7 +459,7 @@ export class AuthService {
     return pipe(
       pipe(
         this.sessionRepo.getByAccountAndPrincipal(principal.account.id, principal.sessionId),
-        TE.chainEitherKW(SessionFactory.requireActive)
+        TE.chainFirstEitherKW(entity => SessionFactory.requireActive(entity))
       ),
       TE.chainFirstW(session =>
         session.transport === "cli" ? TE.right(undefined) : TE.left("invalid_credential" as const)
@@ -466,11 +471,12 @@ export class AuthService {
           TE.map(({membership}) => ({...state, user: membership}))
         )
       ),
-      TE.bindW("updatedSession", ({session}) =>
+      TE.bindW("updatedSession", ({session: {occ, ...entity}}) =>
         pipe(
-          SessionFactory.switchContext(session, organizationId, session.occ),
+          SessionFactory.switchContext(entity, organizationId),
           TE.fromEither,
-          TE.chainW(updatedSession => this.sessionRepo.updateContext(updatedSession))
+          TE.chainW(updatedSession => this.sessionRepo.updateContext(updatedSession, occ)),
+          TE.map(({occ: _occ, ...entity}) => entity)
         )
       ),
       TE.bindW("accessToken", ({user, updatedSession}) =>
@@ -699,7 +705,7 @@ export class AuthService {
       TE.Do,
       TE.bindW("refreshTimestamp", () => TE.right(new Date())),
       TE.bindW("storedToken", () => this.accountRefreshTokenRepo.getByTokenHash(tokenHash)),
-      TE.bindW("oldTokenTyped", ({storedToken}) => {
+      TE.bindW("oldTokenTyped", ({storedToken: {occ: _occ, ...storedToken}}) => {
         if (storedToken.entityType !== "account") return TE.left("refresh_token_entity_mismatch" as const)
         return TE.right(storedToken)
       }),
@@ -709,7 +715,7 @@ export class AuthService {
       TE.bindW("session", ({oldTokenTyped}) =>
         pipe(
           this.sessionRepo.getByAccountAndPrincipal(oldTokenTyped.accountId, oldTokenTyped.sessionId),
-          TE.chainEitherKW(SessionFactory.requireActive)
+          TE.chainEitherKW(entity => SessionFactory.requireActive(entity))
         )
       ),
       TE.bindW("newAccessToken", ({oldTokenTyped, session}) => {
@@ -743,8 +749,8 @@ export class AuthService {
       TE.bindW("usedToken", ({oldTokenTyped, refreshedToken}) =>
         TE.fromEither(AccountRefreshTokenFactory.markAsUsed(oldTokenTyped, refreshedToken.id))
       ),
-      TE.chainFirstW(({refreshedToken, usedToken, oldTokenTyped}) =>
-        this.accountRefreshTokenRepo.persistNewTokenUpdateOld(refreshedToken, usedToken, oldTokenTyped.occ)
+      TE.chainFirstW(({refreshedToken, usedToken, storedToken}) =>
+        this.accountRefreshTokenRepo.persistNewTokenUpdateOld(refreshedToken, usedToken, storedToken.occ)
       ),
       // Return token pair
       TE.map(({newAccessToken, refreshedToken}) => ({
@@ -775,7 +781,7 @@ export class AuthService {
           TE.Do,
           TE.bindW("refreshTimestamp", () => TE.right(new Date())),
           TE.bindW("storedToken", () => this.agentRefreshTokenRepo.getByTokenHash(context, tokenHash)),
-          TE.bindW("oldTokenTyped", ({storedToken}) => {
+          TE.bindW("oldTokenTyped", ({storedToken: {occ: _occ, ...storedToken}}) => {
             if (storedToken.entityType !== "agent") return TE.left("refresh_token_entity_mismatch" as const)
             if (storedToken.organizationId !== context.organizationId) return TE.left("organization_mismatch" as const)
             return TE.right(storedToken)
@@ -800,8 +806,8 @@ export class AuthService {
           TE.bindW("usedToken", ({refreshedToken, oldTokenTyped}) =>
             TE.fromEither(AgentRefreshTokenFactory.markAsUsed(oldTokenTyped, refreshedToken.id))
           ),
-          TE.chainFirstW(({refreshedToken, usedToken, oldTokenTyped}) =>
-            this.agentRefreshTokenRepo.persistNewTokenUpdateOld(context, refreshedToken, usedToken, oldTokenTyped.occ)
+          TE.chainFirstW(({refreshedToken, usedToken, storedToken}) =>
+            this.agentRefreshTokenRepo.persistNewTokenUpdateOld(context, refreshedToken, usedToken, storedToken.occ)
           ),
           TE.map(({newAccessToken, refreshedToken}) => ({
             accessToken: newAccessToken,
@@ -822,7 +828,7 @@ export class AuthService {
           inTransaction(this.txManager, context, () =>
             pipe(
               this.agentRefreshTokenRepo.getByTokenHash(context, tokenHash),
-              TE.chainW(storedToken => this.agentRefreshTokenRepo.revokeFamily(context, storedToken.familyId))
+              TE.chainW(entity => this.agentRefreshTokenRepo.revokeFamily(context, entity.familyId))
             )
           ),
           // Return the reuse failure after the revocation transaction commits.

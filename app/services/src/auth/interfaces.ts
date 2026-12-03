@@ -12,14 +12,12 @@ import {
   AgentChallengeValidationError,
   AccountRefreshToken,
   AgentRefreshToken,
-  DecoratedAccountRefreshToken,
-  DecoratedAgentRefreshToken,
   RefreshTokenValidationError,
   RefreshTokenEligibilityError,
   UsedAccountRefreshToken,
-  DecoratedActiveAccountRefreshToken,
+  ActiveAccountRefreshToken,
   UsedAgentRefreshToken,
-  DecoratedActiveAgentRefreshToken,
+  ActiveAgentRefreshToken,
   StepUpOperation,
   AuthorityError,
   MutationError,
@@ -271,9 +269,9 @@ export interface AccountRefreshTokenRepository {
    * Retrieves a refresh token by its SHA-256 hash.
    *
    * @param tokenHash - The SHA-256 hash of the refresh token value
-   * @returns TaskEither with RefreshTokenGetError on failure, or the decorated refresh token with OCC on success
+   * @returns TaskEither with RefreshTokenGetError on failure, or the refresh token and its persistence version on success
    */
-  getByTokenHash(tokenHash: string): TaskEither<RefreshTokenGetError, DecoratedAccountRefreshToken<{occ: true}>>
+  getByTokenHash(tokenHash: string): TaskEither<RefreshTokenGetError, Versioned<AccountRefreshToken>>
 
   /**
    * Atomically creates a new account/session refresh token and marks the old token as used.
@@ -285,7 +283,7 @@ export interface AccountRefreshTokenRepository {
    * @returns TaskEither with RefreshTokenUpdateError on failure, or void on success
    */
   persistNewTokenUpdateOld(
-    newTokenToPersist: DecoratedActiveAccountRefreshToken<{occ: true}>,
+    newTokenToPersist: ActiveAccountRefreshToken,
     oldTokenToUpdate: UsedAccountRefreshToken,
     occCheckOldToken: bigint
   ): TaskEither<RefreshTokenUpdateError, void>
@@ -304,10 +302,10 @@ export interface AgentRefreshTokenRepository {
   getByTokenHash(
     context: TenantContext,
     tokenHash: string
-  ): TaskEither<RefreshTokenGetError, DecoratedAgentRefreshToken<{occ: true}>>
+  ): TaskEither<RefreshTokenGetError, Versioned<AgentRefreshToken>>
   persistNewTokenUpdateOld(
     context: TenantContext,
-    newTokenToPersist: DecoratedActiveAgentRefreshToken<{occ: true}>,
+    newTokenToPersist: ActiveAgentRefreshToken,
     oldTokenToUpdate: UsedAgentRefreshToken,
     occCheckOldToken: bigint
   ): TaskEither<RefreshTokenUpdateError, void>

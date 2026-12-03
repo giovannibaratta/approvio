@@ -164,7 +164,6 @@ export const generateErrorResponseForChallengeRequest = (
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "agent_role_entity_type_role_restriction":
     case "agent_name_cannot_be_uuid":
       Logger.error(`${context}: data inconsistency error - ${error}`)
@@ -222,7 +221,6 @@ export const generateErrorResponseForAgentTokenExchange = (
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "agent_role_entity_type_role_restriction":
     case "refresh_token_invalid_structure":
     case "refresh_token_expire_before_create":
@@ -236,7 +234,6 @@ export const generateErrorResponseForAgentTokenExchange = (
     case "refresh_token_invalid_token_hash":
     case "refresh_token_invalid_used_at":
     case "refresh_token_used_before_create":
-    case "refresh_token_missing_occ":
     case "agent_name_cannot_be_uuid":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":

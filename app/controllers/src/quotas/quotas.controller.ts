@@ -51,7 +51,7 @@ export class QuotasController {
           nodeIdentifier: validatedRequest.nodeIdentifier
         })
       ),
-      logSuccess("Quota created", "QuotasController", quota => ({id: quota.id}))
+      logSuccess("Quota created", "QuotasController", entity => ({id: entity.id}))
     )()
 
     if (isLeft(eitherResult)) throw generateErrorResponseForCreateQuota(eitherResult.left)
@@ -85,7 +85,7 @@ export class QuotasController {
   async getQuota(@Param("id") id: string, @GetTenantContext() context: TenantContext) {
     const eitherResult = await pipe(
       this.quotaService.getQuotaById(context, id),
-      TE.map(mapQuotaToApi),
+      TE.map(entity => mapQuotaToApi(entity)),
       logSuccess("Quota retrieved", "QuotasController", () => ({id}))
     )()
 
@@ -109,7 +109,7 @@ export class QuotasController {
         validatedRequest.limit === undefined ? E.right(undefined) : parseQuotaLimit(validatedRequest.limit)
       ),
       TE.chainW(limit => this.quotaService.updateQuota(requestor, context, id, limit)),
-      TE.map(mapQuotaToApi),
+      TE.map(entity => mapQuotaToApi(entity)),
       logSuccess("Quota updated", "QuotasController", () => ({id}))
     )()
 

@@ -65,7 +65,7 @@ export class WorkflowTemplatesController {
       createWorkflowTemplateApiToServiceModel,
       TE.fromEither,
       TE.chainW(serviceCreateWorkflowTemplate),
-      TE.map(mapWorkflowTemplateToApi),
+      TE.map(entity => mapWorkflowTemplateToApi(entity)),
       logSuccess("Workflow template created", "WorkflowTemplatesController", t => ({id: t.id}))
     )()
 
@@ -121,7 +121,7 @@ export class WorkflowTemplatesController {
       templateIdentifier,
       TE.right,
       TE.chainW(getWorkflowTemplateService),
-      TE.map(versioned => mapWorkflowTemplateToApi(versioned)),
+      TE.map(entity => mapWorkflowTemplateToApi(entity)),
       logSuccess("Workflow template retrieved", "WorkflowTemplatesController", t => ({id: t.id}))
     )()
 
@@ -187,7 +187,7 @@ export class WorkflowTemplatesController {
       request,
       TE.right,
       TE.chainW(req => this.workflowTemplateService.deprecateWorkflowTemplate(req)),
-      TE.map(mapWorkflowTemplateToApi),
+      TE.map(entity => mapWorkflowTemplateToApi(entity)),
       logSuccess("Workflow template deprecated", "WorkflowTemplatesController", t => ({id: t.id}))
     )()
 

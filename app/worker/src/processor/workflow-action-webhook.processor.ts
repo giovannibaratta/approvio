@@ -10,7 +10,7 @@ import {HttpError} from "@services/webhook/interfaces"
 import {TaskService} from "@services/task/task.service"
 import {WebhookService} from "@services/webhook/webhook.service"
 import {WORKER_ID} from "../worker.constants"
-import {TaskReadyEvent, TenantEventFactory, DecoratedWorkflowActionWebhookTask} from "@domain"
+import {TaskReadyEvent, TenantEventFactory, WorkflowActionWebhookTaskData} from "@domain"
 import {pipe} from "fp-ts/function"
 import * as TE from "fp-ts/TaskEither"
 import * as E from "fp-ts/Either"
@@ -77,7 +77,7 @@ export class WorkflowActionWebhookProcessor {
   private loadTask(
     event: TaskReadyEvent,
     claim: DispatchClaim
-  ): TE.TaskEither<WorkError | TaskGetErrorWebhookTask, DecoratedWorkflowActionWebhookTask<{occ: true}>> {
+  ): TE.TaskEither<WorkError | TaskGetErrorWebhookTask, WorkflowActionWebhookTaskData> {
     return pipe(
       this.taskService.getWebhookTask({organizationId: event.organizationId}, event.taskId),
       TE.tapError(error => this.completeDispatch(event, claim, "failed", {type: "task_load_failed", error}))
@@ -87,7 +87,7 @@ export class WorkflowActionWebhookProcessor {
   private executeWebhook(
     event: TaskReadyEvent,
     claim: DispatchClaim,
-    task: DecoratedWorkflowActionWebhookTask<{occ: true}>
+    task: WorkflowActionWebhookTaskData
   ): TE.TaskEither<WorkError | HttpError, void> {
     return pipe(
       this.webhookService.executeWebhook(task.url, task.method, task.headers, task.payload, {

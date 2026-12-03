@@ -10,17 +10,12 @@ import {
   TaskLoadStorageError,
   TaskLoadFailure
 } from "@services/task/interfaces"
+import {TaskCreation} from "@services/task/task-creation"
+import {WorkflowActionWebhookTaskFactory, WorkflowActionSlackTaskFactory, TaskReadyEvent, TenantContext} from "@domain"
 import {
-  WorkflowActionWebhookTaskFactory,
-  WorkflowActionSlackTaskFactory,
-  TaskReadyEvent,
-  TenantContext,
-  TaskCreation
-} from "@domain"
-import {
-  DecoratedWorkflowActionEmailTask,
-  DecoratedWorkflowActionWebhookTask,
-  DecoratedWorkflowActionSlackTask,
+  WorkflowActionEmailTask,
+  WorkflowActionWebhookTaskData,
+  WorkflowActionSlackTaskData,
   WorkflowActionEmailTaskFactory
 } from "@domain"
 import {TaskEither} from "fp-ts/TaskEither"
@@ -65,15 +60,12 @@ export class PrismaTaskRepository implements TaskRepository {
     private readonly tenantEncryption: TenantEncryptionService
   ) {}
 
-  getSlackTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorSlackTask, DecoratedWorkflowActionSlackTask<{occ: true}>> {
+  getSlackTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorSlackTask, WorkflowActionSlackTaskData> {
     return pipe(
       this.getSlackTaskTE(context, taskId),
       TE.chainW(row => this.decryptPayload(context, row, "slack")),
       TE.chainEitherKW(({row, payload}) =>
-        WorkflowActionSlackTaskFactory.validate<{occ: true}>({...mapToTaskValidationInput(row), ...payload})
+        WorkflowActionSlackTaskFactory.validate({...mapToTaskValidationInput(row), ...payload})
       ),
       TE.mapLeft(code => this.toTaskLoadFailure(code))
     )
@@ -82,26 +74,23 @@ export class PrismaTaskRepository implements TaskRepository {
   getWebhookTask(
     context: TenantContext,
     taskId: string
-  ): TaskEither<TaskGetErrorWebhookTask, DecoratedWorkflowActionWebhookTask<{occ: true}>> {
+  ): TaskEither<TaskGetErrorWebhookTask, WorkflowActionWebhookTaskData> {
     return pipe(
       this.getWebhookTaskTE(context, taskId),
       TE.chainW(row => this.decryptPayload(context, row, "webhook")),
       TE.chainEitherKW(({row, payload}) =>
-        WorkflowActionWebhookTaskFactory.validate<{occ: true}>({...mapToTaskValidationInput(row), ...payload})
+        WorkflowActionWebhookTaskFactory.validate({...mapToTaskValidationInput(row), ...payload})
       ),
       TE.mapLeft(code => this.toTaskLoadFailure(code))
     )
   }
 
-  getEmailTask(
-    context: TenantContext,
-    taskId: string
-  ): TaskEither<TaskGetErrorEmailTask, DecoratedWorkflowActionEmailTask<{occ: true}>> {
+  getEmailTask(context: TenantContext, taskId: string): TaskEither<TaskGetErrorEmailTask, WorkflowActionEmailTask> {
     return pipe(
       this.getEmailTaskTE(context, taskId),
       TE.chainW(row => this.decryptPayload(context, row, "email")),
       TE.chainEitherKW(({row, payload}) =>
-        WorkflowActionEmailTaskFactory.validate<{occ: true}>({...mapToTaskValidationInput(row), ...payload})
+        WorkflowActionEmailTaskFactory.validate({...mapToTaskValidationInput(row), ...payload})
       ),
       TE.mapLeft(code => this.toTaskLoadFailure(code))
     )
@@ -434,8 +423,7 @@ function mapToTaskValidationInput(row: TaskRow) {
     status: row.state,
     retryCount: row.attempts,
     createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    occ: row.occ
+    updatedAt: row.updatedAt
   }
 }
 

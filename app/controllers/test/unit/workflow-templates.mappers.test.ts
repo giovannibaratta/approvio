@@ -328,14 +328,8 @@ describe("workflow-templates.mappers", () => {
         ]
       })
 
-      const versionedTemplate = {
-        ...templateDomain,
-        version: 1,
-        occ: 1n
-      }
-
       // When: the template is mapped to API
-      const result = mapWorkflowTemplateToApi(versionedTemplate)
+      const result = mapWorkflowTemplateToApi(templateDomain)
 
       // Expect: the template actions are mapped and sensitive fields are redacted
       expect(result.actions).toBeDefined()

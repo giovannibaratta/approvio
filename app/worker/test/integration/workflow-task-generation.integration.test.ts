@@ -12,14 +12,8 @@ import {
 } from "@test/database"
 import {PrismaClient} from "@prisma/client"
 import {Job} from "bull"
-import {
-  TASK_ID_NAMESPACE,
-  EmailAction,
-  WorkflowActionType,
-  WorkflowStatus,
-  WorkflowStatusChangedEvent,
-  WebhookAction
-} from "@domain"
+import {TASK_ID_NAMESPACE} from "@services/task"
+import {EmailAction, WorkflowActionType, WorkflowStatus, WorkflowStatusChangedEvent, WebhookAction} from "@domain"
 import {WebhookActionHttpMethod} from "@domain/workflow-actions"
 import {randomOrgId, toOrganizationId} from "@test/organization-id"
 import {Logger} from "@nestjs/common"

@@ -11,7 +11,6 @@ import {
 import {TaskEither} from "fp-ts/TaskEither"
 import {ExecutionError} from "@services/transaction/interfaces"
 import {PaginationError, UnknownError} from "@services/error"
-import {Versioned} from "@domain"
 
 export type CreateGroupRepoError =
   BoundaryError | "group_already_exists" | "user_not_found" | "concurrency_error" | GroupValidationError | UnknownError
@@ -33,14 +32,11 @@ export interface GroupRepository {
     context: TenantContext,
     data: CreateGroupWithMembershipAndUpdateUserRepo
   ): TaskEither<CreateGroupRepoError, Group>
-  getGroupById(
-    context: TenantContext,
-    data: GetGroupByIdRepo
-  ): TaskEither<GetGroupRepoError, Versioned<GroupWithEntitiesCount>>
+  getGroupById(context: TenantContext, data: GetGroupByIdRepo): TaskEither<GetGroupRepoError, GroupWithEntitiesCount>
   getGroupByName(
     context: TenantContext,
     data: GetGroupByNameRepo
-  ): TaskEither<GetGroupRepoError, Versioned<GroupWithEntitiesCount>>
+  ): TaskEither<GetGroupRepoError, GroupWithEntitiesCount>
   getGroupIdByName(context: TenantContext, groupName: string): TaskEither<GetGroupRepoError, string>
   getGroupsByIds(
     context: TenantContext,

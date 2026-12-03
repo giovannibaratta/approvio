@@ -8,7 +8,7 @@ import {TaskGetErrorEmailTask} from "@services/task/interfaces"
 import {TaskService} from "@services/task/task.service"
 import {EmailService} from "@services/email/email.service"
 import {WORKER_ID} from "../worker.constants"
-import {TaskReadyEvent, TenantEventFactory, DecoratedWorkflowActionEmailTask} from "@domain"
+import {TaskReadyEvent, TenantEventFactory, WorkflowActionEmailTask} from "@domain"
 import {pipe} from "fp-ts/function"
 import * as TE from "fp-ts/TaskEither"
 import * as E from "fp-ts/Either"
@@ -75,7 +75,7 @@ export class WorkflowActionEmailProcessor {
   private loadTask(
     event: TaskReadyEvent,
     claim: DispatchClaim
-  ): TE.TaskEither<WorkError | TaskGetErrorEmailTask, DecoratedWorkflowActionEmailTask<{occ: true}>> {
+  ): TE.TaskEither<WorkError | TaskGetErrorEmailTask, WorkflowActionEmailTask> {
     return pipe(
       this.taskService.getEmailTask({organizationId: event.organizationId}, event.taskId),
       TE.tapError(error => this.completeDispatch(event, claim, "failed", {type: "task_load_failed", error}))
@@ -85,7 +85,7 @@ export class WorkflowActionEmailProcessor {
   private sendEmail(
     event: TaskReadyEvent,
     claim: DispatchClaim,
-    task: DecoratedWorkflowActionEmailTask<{occ: true}>
+    task: WorkflowActionEmailTask
   ): TE.TaskEither<WorkError, void> {
     return pipe(
       this.emailService.sendEmail({to: task.recipients, subject: task.subject, htmlBody: task.body}),

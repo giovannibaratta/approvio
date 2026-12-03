@@ -1,7 +1,7 @@
 import {Either, isLeft, left, right} from "fp-ts/Either"
 import {Brand, brand, isObject, isUUIDv7} from "@utils"
 import {v7 as uuidv7} from "uuid"
-import {OrganizationId, Versioned, isOrganizationId} from "./shared"
+import {OrganizationId, isOrganizationId} from "./shared"
 
 interface SessionData {
   readonly id: string
@@ -20,12 +20,11 @@ interface SessionData {
 
 declare const _SessionBrand: unique symbol
 export type SessionState = Brand<SessionData, typeof _SessionBrand>
-export type Session = Versioned<SessionState>
 
 export type SessionValidationError = "invalid_credential" | "session_invalid_id" | "session_invalid_account_id"
 
 export class SessionFactory {
-  static requireActive(this: void, session: Session): Either<"invalid_credential", Session> {
+  static requireActive(this: void, session: SessionState): Either<"invalid_credential", SessionState> {
     return session.status === "active" && session.expiresAt > new Date() ? right(session) : left("invalid_credential")
   }
 
@@ -79,11 +78,9 @@ export class SessionFactory {
   }
 
   static switchContext(
-    session: Session,
-    organizationId: OrganizationId,
-    expectedOcc: bigint
-  ): Either<"invalid_credential" | "organization_context_changed", Session> {
-    if (session.occ !== expectedOcc) return left("organization_context_changed")
+    session: SessionState,
+    organizationId: OrganizationId
+  ): Either<"invalid_credential", SessionState> {
     const active = SessionFactory.requireActive(session)
     if (isLeft(active)) return active
     return right({

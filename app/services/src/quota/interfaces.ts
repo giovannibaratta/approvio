@@ -1,9 +1,9 @@
+import type {Versioned} from "../versioned"
 import {
   BoundaryError,
   Quota,
   QuotaIdentifier,
   QuotaValidationError,
-  Versioned,
   SupportedQuotaType,
   NodeType,
   TenantContext
@@ -45,7 +45,7 @@ export type ListQuotasFilter = {
 }
 
 export interface ListQuotasResult {
-  readonly items: Versioned<Quota>[]
+  readonly items: Quota[]
   readonly total: number
   readonly page: number
   readonly limit: number

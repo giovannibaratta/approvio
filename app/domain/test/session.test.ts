@@ -36,16 +36,16 @@ describe("SessionFactory", () => {
     expect(SessionFactory.create({...input(), expiresAt: new Date(NaN)})).toBeLeftOf("invalid_credential")
   })
 
-  it("advances the organization context without changing the persistence version", () => {
+  it("advances the organization context version", () => {
     // Given
-    const session = {...unwrapRight(SessionFactory.create(input())), occ: 3n}
+    const session = unwrapRight(SessionFactory.create(input()))
     const organizationId = toOrganizationId(uuidv7())
 
     // When
-    const switched = unwrapRight(SessionFactory.switchContext(session, organizationId, 3n))
+    const switched = unwrapRight(SessionFactory.switchContext(session, organizationId))
 
     // Expect
-    expect(switched).toMatchObject({selectedOrganizationId: organizationId, contextVersion: 1n, occ: 3n})
+    expect(switched).toMatchObject({selectedOrganizationId: organizationId, contextVersion: 1n})
     expect(switched.id).toBe(session.id)
     expect(switched.accountId).toBe(session.accountId)
     expect(switched.updatedAt.getTime()).toBeGreaterThanOrEqual(session.updatedAt.getTime())
@@ -53,27 +53,16 @@ describe("SessionFactory", () => {
     expect(session.contextVersion).toBe(0n)
   })
 
-  it("rejects a stale persistence version", () => {
-    // Given
-    const session = {...unwrapRight(SessionFactory.create(input())), occ: 3n}
-
-    // Expect
-    expect(SessionFactory.switchContext(session, toOrganizationId(uuidv7()), 2n)).toBeLeftOf(
-      "organization_context_changed"
-    )
-  })
-
   it.each(["active", "revoked", "expired"])("validates a %s session before authentication", state => {
     // Given
     const created = unwrapRight(SessionFactory.create(input()))
-    const persisted = unwrapRight(
+    const session = unwrapRight(
       SessionFactory.validate({
         ...created,
         status: state === "revoked" ? "revoked" : "active",
         ...(state === "expired" ? {createdAt: new Date(0), updatedAt: new Date(1), expiresAt: new Date(2)} : {})
       })
     )
-    const session = {...persisted, occ: 0n}
 
     // When
     const result = SessionFactory.requireActive(session)
@@ -97,8 +86,6 @@ describe("SessionFactory", () => {
     )
 
     // Expect
-    expect(SessionFactory.switchContext({...invalid, occ: 0n}, toOrganizationId(uuidv7()), 0n)).toBeLeftOf(
-      "invalid_credential"
-    )
+    expect(SessionFactory.switchContext(invalid, toOrganizationId(uuidv7()))).toBeLeftOf("invalid_credential")
   })
 })

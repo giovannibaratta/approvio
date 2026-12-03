@@ -1,6 +1,5 @@
 import {BoundaryError, Space, SpaceValidationError, TenantContext, User} from "@domain"
 import {RequestorAwareRequest} from "@services/shared/types"
-import {Versioned} from "@domain"
 import {TaskEither} from "fp-ts/TaskEither"
 import {UnknownError} from "@services/error"
 
@@ -12,8 +11,8 @@ export interface SpaceRepository {
     context: TenantContext,
     data: CreateSpaceWithUserPermissionsRepo
   ): TaskEither<CreateSpaceRepoError, Space>
-  getSpaceById(context: TenantContext, data: GetSpaceByIdRepo): TaskEither<GetSpaceRepoError, Versioned<Space>>
-  getSpaceByName(context: TenantContext, data: GetSpaceByNameRepo): TaskEither<GetSpaceRepoError, Versioned<Space>>
+  getSpaceById(context: TenantContext, data: GetSpaceByIdRepo): TaskEither<GetSpaceRepoError, Space>
+  getSpaceByName(context: TenantContext, data: GetSpaceByNameRepo): TaskEither<GetSpaceRepoError, Space>
   getSpacesByIds(
     context: TenantContext,
     spaceIds: string[]
@@ -49,7 +48,7 @@ export interface DeleteSpaceRepo {
 }
 
 export interface ListSpacesResult {
-  spaces: ReadonlyArray<Versioned<Space>>
+  spaces: ReadonlyArray<Space>
   total: number
   page: number
   limit: number

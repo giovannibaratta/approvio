@@ -13,7 +13,8 @@ import {
 } from "@test/database"
 import {PrismaClient} from "@prisma/client"
 import {persistTaskFixture, setupWorkerTestModule} from "./test-helpers"
-import {TASK_ID_NAMESPACE, WorkflowActionSlackTaskFactory, WorkflowStatus} from "@domain"
+import {TASK_ID_NAMESPACE} from "@services/task"
+import {WorkflowActionSlackTaskFactory, WorkflowStatus} from "@domain"
 
 import {createWiremockUrl, getWiremockRequestsFor, setupWiremockStub} from "@test/wiremock"
 import {v5 as uuidv5, v7 as uuidv7} from "uuid"

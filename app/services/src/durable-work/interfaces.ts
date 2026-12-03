@@ -8,6 +8,7 @@ import {
 export * from "./dispatch.models"
 import {Option} from "fp-ts/Option"
 import {TaskEither} from "fp-ts/TaskEither"
+import type {Versioned} from "@services/versioned"
 import {
   BoundaryError,
   DeliveryPermit,
@@ -16,7 +17,6 @@ import {
   TenantEvent,
   TenantEventValidationError,
   UsageMetric,
-  Versioned,
   Lease,
   LeaseValidationError,
   OutboxPublicationState,

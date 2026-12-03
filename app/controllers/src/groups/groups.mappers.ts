@@ -203,7 +203,6 @@ export function generateErrorResponseForCreateGroup(error: CreateGroupError, con
     case "tenant_context_required":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_invalid_status":
@@ -419,7 +418,6 @@ export function generateErrorResponseForAddMembersToGroup(
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "role_entity_type_role_restriction":
     case "agent_role_entity_type_role_restriction":
     case "agent_name_cannot_be_uuid":
@@ -557,7 +555,6 @@ export function generateErrorResponseForRemoveMembersFromGroup(
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "role_entity_type_role_restriction":
     case "agent_role_entity_type_role_restriction":
     case "agent_name_cannot_be_uuid":
@@ -696,7 +693,6 @@ export function generateErrorResponseForListMembersInGroup(
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
     case "agent_update_before_create":

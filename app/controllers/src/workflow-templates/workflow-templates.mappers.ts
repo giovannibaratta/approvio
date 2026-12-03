@@ -25,7 +25,6 @@ import {
   WorkflowTemplateSummary,
   AuthenticatedEntity,
   TenantContext,
-  Versioned,
   WorkflowTemplateStatus
 } from "@domain"
 import {
@@ -117,7 +116,7 @@ function mapApprovalRuleToDomain(apiRule: ApprovalRuleApi): Either<ApprovalRuleV
   return ApprovalRuleFactory.validate(apiRule)
 }
 
-export function mapWorkflowTemplateToApi(workflowTemplate: Versioned<WorkflowTemplate>): WorkflowTemplateApi {
+export function mapWorkflowTemplateToApi(workflowTemplate: WorkflowTemplate): WorkflowTemplateApi {
   return {
     organizationId: workflowTemplate.organizationId,
     id: workflowTemplate.id,

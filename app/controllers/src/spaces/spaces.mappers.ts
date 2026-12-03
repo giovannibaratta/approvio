@@ -8,7 +8,6 @@ import {
   ListSpacesError,
   ListSpacesResult
 } from "@services"
-import {Versioned} from "@domain"
 import {
   BadRequestException,
   ConflictException,
@@ -39,7 +38,7 @@ export function createSpaceApiToServiceModel(data: {
   })
 }
 
-export function mapSpaceToApi(space: Versioned<Space>): SpaceApi {
+export function mapSpaceToApi(space: Space): SpaceApi {
   return {
     organizationId: space.organizationId,
     id: space.id,

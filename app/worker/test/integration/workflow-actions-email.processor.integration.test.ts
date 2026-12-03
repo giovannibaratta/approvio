@@ -22,7 +22,8 @@ import {
 } from "@test/database"
 import {PrismaClient} from "@prisma/client"
 import {InertQueueProvider, persistTaskFixture, setupWorkerTestModule} from "./test-helpers"
-import {TASK_ID_NAMESPACE, WorkflowActionEmailTaskFactory, TaskReadyEvent, WorkflowStatus} from "@domain"
+import {TASK_ID_NAMESPACE} from "@services/task"
+import {WorkflowActionEmailTaskFactory, TaskReadyEvent, WorkflowStatus} from "@domain"
 
 import {MailpitClient} from "mailpit-api"
 import {isNone} from "fp-ts/Option"

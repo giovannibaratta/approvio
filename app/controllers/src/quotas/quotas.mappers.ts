@@ -1,7 +1,7 @@
 import {ListQuotasParamsValidationError, QuotaCreate, QuotaValidationError} from "@approvio/api"
 import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
-import {Quota, Versioned, parseQuotaLimit} from "@domain"
+import {Quota, parseQuotaLimit} from "@domain"
 import {
   QuotaCreateError,
   QuotaGetError,
@@ -22,7 +22,7 @@ import {
 } from "@nestjs/common"
 import {generateErrorPayload} from "@controllers/error"
 
-export function mapQuotaToApi(quota: Versioned<Quota>): unknown {
+export function mapQuotaToApi(quota: Quota): unknown {
   return {
     id: quota.id,
     limit: quota.limit.toString(),

@@ -13,13 +13,8 @@ import {
 } from "@test/database"
 import {PrismaClient} from "@prisma/client"
 import {InertQueueProvider, persistTaskFixture, setupWorkerTestModule} from "./test-helpers"
-import {
-  TASK_ID_NAMESPACE,
-  WorkflowActionWebhookTaskFactory,
-  WebhookActionHttpMethod,
-  WorkflowStatus,
-  TaskReadyEvent
-} from "@domain"
+import {TASK_ID_NAMESPACE} from "@services/task"
+import {WorkflowActionWebhookTaskFactory, WebhookActionHttpMethod, WorkflowStatus, TaskReadyEvent} from "@domain"
 import {TaskService, WebhookService} from "@services"
 import {DispatchAttemptState, DispatchWorkState} from "@services/durable-work/interfaces"
 import {QUEUE_PROVIDER_TOKEN} from "@services/queue/interface"

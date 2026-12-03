@@ -1,4 +1,5 @@
-import {AgentFactory, AgentWithPrivateKey, DecoratedAgent, TenantContext} from "@domain"
+import type {Versioned} from "../versioned"
+import {Agent, AgentFactory, AgentWithPrivateKey, TenantContext} from "@domain"
 import {Inject, Injectable} from "@nestjs/common"
 import {pipe} from "fp-ts/function"
 import * as TE from "fp-ts/TaskEither"
@@ -45,25 +46,31 @@ export class AgentService {
     )
   }
 
-  getAgent(context: TenantContext, idOrName: string): TaskEither<AgentGetError, DecoratedAgent<{occ: true}>> {
+  getAgent(context: TenantContext, idOrName: string): TaskEither<AgentGetError, Versioned<Agent>> {
     const getAgentResult = isUUIDv7(idOrName)
-      ? this.getAgentById(context, idOrName)
-      : this.getAgentByName(context, idOrName)
+      ? this.agentRepo.getAgentById(context, idOrName)
+      : this.agentRepo.getAgentByName(context, idOrName)
 
-    return this.txManager.execute<AgentGetError, DecoratedAgent<{occ: true}>>(context, () =>
+    return this.txManager.execute<AgentGetError, Versioned<Agent>>(context, () =>
       pipe(
         getAgentResult,
-        logSuccess("Agent retrieved", "AgentService", agent => ({agentId: agent.id}))
+        logSuccess("Agent retrieved", "AgentService", entity => ({agentId: entity.id}))
       )
     )
   }
 
-  getAgentByName(context: TenantContext, agentName: string): TaskEither<AgentGetError, DecoratedAgent<{occ: true}>> {
-    return this.agentRepo.getAgentByName(context, agentName)
+  getAgentByName(context: TenantContext, agentName: string): TaskEither<AgentGetError, Agent> {
+    return pipe(
+      this.agentRepo.getAgentByName(context, agentName),
+      TE.map(({occ: _occ, ...entity}) => entity)
+    )
   }
 
-  getAgentById(context: TenantContext, agentId: string): TaskEither<AgentGetError, DecoratedAgent<{occ: true}>> {
-    return this.agentRepo.getAgentById(context, agentId)
+  getAgentById(context: TenantContext, agentId: string): TaskEither<AgentGetError, Agent> {
+    return pipe(
+      this.agentRepo.getAgentById(context, agentId),
+      TE.map(({occ: _occ, ...entity}) => entity)
+    )
   }
 }
 

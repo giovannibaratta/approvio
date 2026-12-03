@@ -57,7 +57,7 @@ type WorkflowActionWebhookBaseTaskData = WorkflowActionTaskData & {
   payload?: unknown
 }
 
-type WorkflowActionWebhookPendingTaskData = WorkflowActionWebhookBaseTaskData & WorkflowActionPendingTaskData
+export type WorkflowActionWebhookPendingTaskData = WorkflowActionWebhookBaseTaskData & WorkflowActionPendingTaskData
 
 type WorkflowActionWebhookCompletedTaskData = WorkflowActionWebhookBaseTaskData &
   WorkflowActionCompletedTaskData & {response?: HttpResponse}
@@ -85,19 +85,18 @@ export class WorkflowActionWebhookTaskFactory {
       WorkflowActionWebhookPendingTaskData,
       "status" | "retryCount" | "createdAt" | "updatedAt" | "errorReason"
     >
-  ): Either<WorkflowActionWebhookTaskValidationError, DecoratedWorkflowActionWebhookPendingTask<{occ: true}>> {
+  ): Either<WorkflowActionWebhookTaskValidationError, WorkflowActionWebhookPendingTaskData> {
     const now = new Date()
 
-    const entity: DecoratedWorkflowActionWebhookPendingTask<{occ: true}> = {
+    const entity: WorkflowActionWebhookPendingTaskData = {
       ...data,
       status: TaskStatus.READY,
       retryCount: 0,
       createdAt: now,
-      updatedAt: now,
-      occ: 0n
+      updatedAt: now
     }
 
-    const validated = WorkflowActionWebhookTaskFactory.validate<{occ: true}>(entity)
+    const validated = WorkflowActionWebhookTaskFactory.validate(entity)
 
     if (isLeft(validated)) return validated
 

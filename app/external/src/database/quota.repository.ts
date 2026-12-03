@@ -1,4 +1,5 @@
-import {Quota, QuotaFactory, QuotaIdentifier, TenantContext, Versioned, QuotaValidationError} from "@domain"
+import type {Versioned} from "@services/versioned"
+import {Quota, QuotaFactory, QuotaIdentifier, TenantContext, QuotaValidationError} from "@domain"
 import {Injectable, Logger} from "@nestjs/common"
 import {
   QuotaCreateError,
@@ -216,7 +217,7 @@ export class QuotaDbRepository implements QuotaRepository {
                 })
               ])
 
-              return {total, items: items.map(item => ({...item, occ: BigInt(item.occ)}))}
+              return {total, items}
             },
             {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead}
           )
@@ -229,7 +230,7 @@ export class QuotaDbRepository implements QuotaRepository {
       TE.chainEitherKW(({total, items}) =>
         pipe(
           items,
-          RA.traverse(E.Applicative)(item => this.mapToVersionedQuota(item)),
+          RA.traverse(E.Applicative)(item => this.mapToQuota(item)),
           E.map(parsedItems => ({
             items: [...parsedItems],
             total,
@@ -242,16 +243,22 @@ export class QuotaDbRepository implements QuotaRepository {
   }
 
   private mapToVersionedQuota(quota: Prisma.QuotaModel): E.Either<QuotaValidationError, Versioned<Quota>> {
-    const node = {type: quota.scope, identifier: quota.targetId}
-
-    const domainData = {
-      ...quota,
-      node
-    }
-
     return pipe(
-      QuotaFactory.validate(domainData),
-      E.map(validQuota => ({...validQuota, occ: quota.occ}))
+      this.mapToQuota(quota),
+      E.map(entity => ({...entity, occ: quota.occ}))
     )
+  }
+
+  private mapToQuota(quota: Prisma.QuotaModel): E.Either<QuotaValidationError, Quota> {
+    const {id, organizationId, quotaType, scope, targetId, limit, createdAt, updatedAt} = quota
+    return QuotaFactory.validate({
+      id,
+      organizationId,
+      quotaType,
+      node: {type: scope, identifier: targetId},
+      limit,
+      createdAt,
+      updatedAt
+    })
   }
 }

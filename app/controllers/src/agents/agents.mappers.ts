@@ -117,7 +117,6 @@ export function generateErrorResponseForRegisterAgent(error: AgentRegistrationEr
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
-    case "agent_invalid_occ":
     case "agent_role_entity_type_role_restriction":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
@@ -183,7 +182,6 @@ export function generateErrorResponseForGetAgent(error: AgentGetError, context: 
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
     case "agent_role_invalid_structure":
-    case "agent_invalid_occ":
     case "agent_role_total_roles_exceed_maximum":
     case "agent_role_entity_type_role_restriction":
     case "agent_invalid_organization_id":
@@ -294,7 +292,6 @@ export function generateErrorResponseForAgentRoleAssignment(
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
     case "agent_role_invalid_structure":
-    case "agent_invalid_occ":
     case "agent_name_cannot_be_uuid":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":
@@ -427,7 +424,6 @@ export function generateErrorResponseForAgentRoleRemoval(
     case "agent_role_unknown_role_name":
     case "agent_role_scope_incompatible_with_template":
     case "agent_role_invalid_structure":
-    case "agent_invalid_occ":
     case "agent_name_cannot_be_uuid":
     case "agent_invalid_organization_id":
     case "agent_role_organization_mismatch":

@@ -1,6 +1,7 @@
+import type {Versioned} from "@services/versioned"
 import {fromEitherPromise, fromPromise} from "./repository-operation"
 import {Injectable, Logger} from "@nestjs/common"
-import {Session, SessionState, SessionFactory, SessionValidationError} from "@domain"
+import {SessionState, SessionFactory, SessionValidationError} from "@domain"
 import {RepositoryDependencyError, SessionRepository, SessionRepositoryError} from "@services"
 import * as E from "fp-ts/Either"
 import {isPrismaRecordNotFoundError} from "./errors"
@@ -13,7 +14,10 @@ import {POSTGRES_BIGINT_LOWER_BOUND} from "./constants"
 export class BrowserSessionDbRepository implements SessionRepository {
   constructor(private readonly sessions: SessionDatabaseClient) {}
 
-  getByAccountAndPrincipal(accountId: string, sessionId: string): TE.TaskEither<SessionRepositoryError, Session> {
+  getByAccountAndPrincipal(
+    accountId: string,
+    sessionId: string
+  ): TE.TaskEither<SessionRepositoryError, Versioned<SessionState>> {
     return fromEitherPromise(
       async () => {
         const session = await this.sessions.transactional(tx =>
@@ -26,8 +30,12 @@ export class BrowserSessionDbRepository implements SessionRepository {
   }
 
   updateContext(
-    session: Session
-  ): TE.TaskEither<SessionValidationError | "concurrent_modification_error" | RepositoryDependencyError, Session> {
+    session: SessionState,
+    expectedOcc: bigint
+  ): TE.TaskEither<
+    SessionValidationError | "concurrent_modification_error" | RepositoryDependencyError,
+    Versioned<SessionState>
+  > {
     return fromEitherPromise(
       async () => {
         return this.sessions.transactional(async tx => {
@@ -35,7 +43,7 @@ export class BrowserSessionDbRepository implements SessionRepository {
             where: {
               id: session.id,
               accountId: session.accountId,
-              occ: session.occ
+              occ: expectedOcc
             },
             data: {
               selectedOrganizationId: session.selectedOrganizationId ?? null,
@@ -76,7 +84,9 @@ export class BrowserSessionDbRepository implements SessionRepository {
     )
   }
 
-  create(session: SessionState): TE.TaskEither<SessionValidationError | RepositoryDependencyError, Session> {
+  create(
+    session: SessionState
+  ): TE.TaskEither<SessionValidationError | RepositoryDependencyError, Versioned<SessionState>> {
     return fromEitherPromise(
       async () => {
         const persisted = await this.sessions.transactional(tx =>
@@ -103,10 +113,10 @@ export class BrowserSessionDbRepository implements SessionRepository {
   }
 }
 
-function mapSession(session: BrowserSession): E.Either<SessionValidationError, Session> {
+function mapSession(session: BrowserSession): E.Either<SessionValidationError, Versioned<SessionState>> {
   const validated = SessionFactory.validate({
     ...session,
     selectedOrganizationId: session.selectedOrganizationId ?? undefined
   })
-  return E.map((value: SessionState) => ({...value, occ: session.occ}))(validated)
+  return E.map((entity: SessionState) => ({...entity, occ: session.occ}))(validated)
 }

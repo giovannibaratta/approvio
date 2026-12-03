@@ -74,7 +74,7 @@ export class JwtPrincipalService {
         account.status === "active"
           ? pipe(
               this.sessions.getByAccountAndPrincipal(payload.accountId, payload.sessionId),
-              TE.chainEitherKW(SessionFactory.requireActive)
+              TE.chainEitherKW(entity => SessionFactory.requireActive(entity))
             )
           : TE.left("invalid_session" as const)
       ),
@@ -128,7 +128,7 @@ export class JwtPrincipalService {
       TE.bindW("session", () =>
         pipe(
           this.sessions.getByAccountAndPrincipal(payload.sub, payload.sessionId),
-          TE.chainEitherKW(SessionFactory.requireActive)
+          TE.chainEitherKW(entity => SessionFactory.requireActive(entity))
         )
       ),
       TE.chainW(({account, session}) => {

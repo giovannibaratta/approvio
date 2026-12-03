@@ -1,14 +1,4 @@
-import {
-  createSha256Hash,
-  DecorableEntity,
-  GeneratorSelector,
-  getStringAsEnum,
-  hasOwnProperty,
-  isDecoratedWith,
-  isObject,
-  isUUIDv7,
-  PrefixUnion
-} from "@utils"
+import {createSha256Hash, getStringAsEnum, hasOwnProperty, isObject, isUUIDv7, PrefixUnion} from "@utils"
 import {Either, left, right} from "fp-ts/Either"
 import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
@@ -48,7 +38,6 @@ export type RefreshTokenValidationError = PrefixUnion<
   | "invalid_used_at"
   | "used_before_create"
   | "invalid_next_token_id"
-  | "missing_occ"
 >
 
 /**
@@ -106,38 +95,13 @@ export interface RevokedStatusProps {
   readonly status: RefreshTokenStatus.REVOKED
 }
 
-export interface RefreshTokenDecorators {
-  occ: bigint
-}
-
-export type RefreshTokenDecoratorSelector = GeneratorSelector<RefreshTokenDecorators>
-
-export type DecoratedRefreshToken<T extends RefreshTokenDecoratorSelector> = DecorableEntity<
-  RefreshToken,
-  RefreshTokenDecorators,
-  T
->
-
-export type DecoratedAccountRefreshToken<T extends RefreshTokenDecoratorSelector> = DecorableEntity<
-  AccountRefreshToken,
-  RefreshTokenDecorators,
-  T
->
-export type DecoratedAgentRefreshToken<T extends RefreshTokenDecoratorSelector> = DecorableEntity<
-  AgentRefreshToken,
-  RefreshTokenDecorators,
-  T
->
-export type DecoratedActiveAccountRefreshToken<T extends RefreshTokenDecoratorSelector> =
-  DecoratedAccountRefreshToken<T> & ActiveStatusProps
-export type DecoratedActiveAgentRefreshToken<T extends RefreshTokenDecoratorSelector> = DecoratedAgentRefreshToken<T> &
-  ActiveStatusProps
-
 type StatusProps = ActiveStatusProps | UsedStatusProps | RevokedStatusProps
 type EntityProps = AccountRefreshTokenIdentity | AgentRefreshTokenIdentity
 export type RefreshToken = RefreshTokenBase & EntityProps & StatusProps
 export type AccountRefreshToken = RefreshToken & AccountRefreshTokenIdentity
 export type AgentRefreshToken = RefreshToken & AgentRefreshTokenIdentity
+export type ActiveAccountRefreshToken = AccountRefreshToken & ActiveStatusProps
+export type ActiveAgentRefreshToken = AgentRefreshToken & ActiveStatusProps
 export type UsedAccountRefreshToken = AccountRefreshToken & UsedStatusProps
 export type UsedAgentRefreshToken = AgentRefreshToken & UsedStatusProps
 /**
@@ -287,57 +251,31 @@ function markTokenAsUsed<T extends RefreshToken>(
   )
 }
 
-function validateOcc(data: unknown): Either<RefreshTokenValidationError, bigint> {
-  if (!isObject(data)) return left("refresh_token_missing_occ")
-  if (!hasOwnProperty(data, "occ") || typeof data.occ !== "bigint") return left("refresh_token_missing_occ")
-  return right(data.occ)
-}
-
 export class AccountRefreshTokenFactory {
   static create(
     accountId: string,
     sessionId: string,
     providerId: string,
     familyId?: string
-  ): Either<
-    RefreshTokenValidationError,
-    DecoratedActiveAccountRefreshToken<{occ: true}> & {readonly tokenValue: string}
-  > {
+  ): Either<RefreshTokenValidationError, ActiveAccountRefreshToken & {readonly tokenValue: string}> {
     const {tokenValue, ...base} = generateTokenBase(familyId)
-    const token: DecoratedActiveAccountRefreshToken<{occ: true}> = {
+    const token: ActiveAccountRefreshToken = {
       ...base,
       entityType: "account" as const,
       accountId,
       sessionId,
       providerId,
-      status: RefreshTokenStatus.ACTIVE,
-      occ: 0n
+      status: RefreshTokenStatus.ACTIVE
     }
-    const validated = this.validate(token, {occ: true})
+    const validated = this.validate(token)
     return pipe(
       validated,
       E.map(() => addTokenValue(token, tokenValue))
     )
   }
 
-  static validate<T extends RefreshTokenDecoratorSelector = RefreshTokenDecoratorSelector>(
-    data: unknown,
-    selectors?: T
-  ): Either<RefreshTokenValidationError, DecoratedAccountRefreshToken<T>> {
-    return AccountRefreshTokenFactory.validateToken(data, selectors)
-  }
-
-  private static validateToken(
-    data: unknown,
-    selectors?: RefreshTokenDecoratorSelector
-  ): Either<RefreshTokenValidationError, AccountRefreshToken | (AccountRefreshToken & {readonly occ: bigint})> {
-    const validated = validateToken(data, validateAccountIdentity)
-    if (E.isLeft(validated)) return validated
-    const token = validated.right
-    if (selectors?.occ !== true) return right(token)
-    const occ = validateOcc(data)
-    if (E.isLeft(occ)) return occ
-    return right({...token, occ: occ.right})
+  static validate(data: unknown): Either<RefreshTokenValidationError, AccountRefreshToken> {
+    return validateToken(data, validateAccountIdentity)
   }
 
   static markAsUsed(
@@ -353,44 +291,24 @@ export class AgentRefreshTokenFactory {
   static create(
     agent: Agent,
     familyId?: string
-  ): Either<
-    RefreshTokenValidationError,
-    DecoratedActiveAgentRefreshToken<{occ: true}> & {readonly tokenValue: string}
-  > {
+  ): Either<RefreshTokenValidationError, ActiveAgentRefreshToken & {readonly tokenValue: string}> {
     const {tokenValue, ...base} = generateTokenBase(familyId)
-    const token: DecoratedActiveAgentRefreshToken<{occ: true}> = {
+    const token: ActiveAgentRefreshToken = {
       ...base,
       entityType: "agent" as const,
       organizationId: agent.organizationId,
       agentId: agent.id,
-      status: RefreshTokenStatus.ACTIVE,
-      occ: 0n
+      status: RefreshTokenStatus.ACTIVE
     }
-    const validated = this.validate(token, {occ: true})
+    const validated = this.validate(token)
     return pipe(
       validated,
       E.map(() => addTokenValue(token, tokenValue))
     )
   }
 
-  static validate<T extends RefreshTokenDecoratorSelector = RefreshTokenDecoratorSelector>(
-    data: unknown,
-    selectors?: T
-  ): Either<RefreshTokenValidationError, DecoratedAgentRefreshToken<T>> {
-    return AgentRefreshTokenFactory.validateToken(data, selectors)
-  }
-
-  private static validateToken(
-    data: unknown,
-    selectors?: RefreshTokenDecoratorSelector
-  ): Either<RefreshTokenValidationError, AgentRefreshToken | (AgentRefreshToken & {readonly occ: bigint})> {
-    const validated = validateToken(data, validateAgentIdentity)
-    if (E.isLeft(validated)) return validated
-    const token = validated.right
-    if (selectors?.occ !== true) return right(token)
-    const occ = validateOcc(data)
-    if (E.isLeft(occ)) return occ
-    return right({...token, occ: occ.right})
+  static validate(data: unknown): Either<RefreshTokenValidationError, AgentRefreshToken> {
+    return validateToken(data, validateAgentIdentity)
   }
 
   static markAsUsed(
@@ -445,17 +363,4 @@ export function canTokenBeRefreshed(token: RefreshToken, time: Date): Either<Ref
   // in case multiple requests are made in quick succession
 
   return right(true)
-}
-
-export function isDecoratedRefreshToken<K extends keyof RefreshTokenDecorators>(
-  token: DecoratedRefreshToken<RefreshTokenDecoratorSelector>,
-  key: K,
-  options?: RefreshTokenDecoratorSelector
-): token is DecoratedRefreshToken<RefreshTokenDecoratorSelector & Record<K, true>> {
-  return isDecoratedWith<
-    DecoratedRefreshToken<RefreshTokenDecoratorSelector>,
-    RefreshTokenDecorators,
-    RefreshTokenDecoratorSelector,
-    keyof RefreshTokenDecorators
-  >(token, key, options)
 }

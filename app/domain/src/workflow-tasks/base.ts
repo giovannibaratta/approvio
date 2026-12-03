@@ -76,7 +76,6 @@ export type Lock = {
 }
 
 export interface WorkflowActionTaskDecorators {
-  occ: bigint
   lock?: Lock
 }
 
@@ -161,8 +160,7 @@ export class WorkflowActionTaskFactory {
    *   status: "ready",
    *   retryCount: 0,
    *   createdAt: new Date(),
-   *   updatedAt: new Date(),
-   *   occ: 123n
+   *   updatedAt: new Date()
    * })
    * // Returns: right(validatedTask) or left(validationError)
    * ```
@@ -202,10 +200,6 @@ export class WorkflowActionTaskFactory {
 
     const taskData = eitherTaskData.right
 
-    const isDecoratedWithOcc = isDecoratedWorkflowActionTask(taskData, "occ", {
-      occ: true
-    })
-
     const isDecoratedWithLock = isDecoratedWorkflowActionTask(taskData, "lock", {
       lock: true
     })
@@ -221,7 +215,6 @@ export class WorkflowActionTaskFactory {
 
     const decoratedTask = {
       ...taskData,
-      occ: isDecoratedWithOcc ? taskData.occ : undefined,
       lock: isDecoratedWithLock ? taskData.lock : undefined
     }
 
