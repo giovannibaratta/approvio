@@ -339,7 +339,6 @@ export function generateErrorResponseForCliInitiate(error: CliAuthError, context
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
@@ -604,7 +603,6 @@ export function generateErrorResponseForCliGenerateToken(error: CliAuthError, co
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
@@ -869,7 +867,6 @@ export function generateErrorResponseForCliRefreshUserToken(error: CliAuthError,
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
       Logger.error(`Internal data inconsistency: ${errorCode}`)
@@ -1134,7 +1131,6 @@ export function generateErrorResponseForCliExchangePrivilegeToken(error: CliAuth
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
       Logger.error(`Internal data inconsistency: ${errorCode}`)

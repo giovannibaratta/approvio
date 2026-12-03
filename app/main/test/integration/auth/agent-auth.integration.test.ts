@@ -21,6 +21,8 @@ import {SilentLogger} from "@test/logger-helpers"
 import {v7 as uuidv7} from "uuid"
 import {mapAgentToDomain} from "@external/database/shared"
 import {unwrapRight} from "@utils/either"
+import {AGENT_CHALLENGE_REPOSITORY_TOKEN, AgentChallengeRepository} from "@services"
+import {wrapTaskEitherWithSideEffect} from "@test/injectors"
 
 describe("Agent Authentication Integration", () => {
   let app: INestApplication
@@ -71,6 +73,7 @@ describe("Agent Authentication Integration", () => {
   })
 
   afterEach(async () => {
+    jest.restoreAllMocks()
     await cleanDatabase(prisma)
   })
 
@@ -361,6 +364,47 @@ describe("Agent Authentication Integration", () => {
           expect(response).toHaveStatusCode(HttpStatus.BAD_REQUEST)
           expect(response.body).toHaveErrorCode("AGENT_CHALLENGE_NOT_FOUND")
         })
+      })
+
+      it("rejects an assertion for a challenge that has already been consumed", async () => {
+        // Given
+        const {nonce} = await generateChallengeAndGetPayload()
+        const body: AgentTokenRequest = {
+          grantType: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          clientAssertionType: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+          clientAssertion: createJwtAssertion(nonce)
+        }
+        await supertest(app.getHttpServer()).post(tokenEndpoint()).send(body).expect(HttpStatus.OK)
+
+        // When
+        const response = await supertest(app.getHttpServer()).post(tokenEndpoint()).send(body)
+
+        // Expect
+        expect(response).toHaveStatusCode(HttpStatus.UNPROCESSABLE_ENTITY)
+        expect(response.body).toHaveErrorCode("AGENT_CHALLENGE_CHALLENGE_ALREADY_USED")
+      })
+
+      it("rejects consuming a challenge whose version changed after the read", async () => {
+        // Given
+        const {nonce} = await generateChallengeAndGetPayload()
+        const body: AgentTokenRequest = {
+          grantType: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          clientAssertionType: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+          clientAssertion: createJwtAssertion(nonce)
+        }
+        const repository = app.get<AgentChallengeRepository>(AGENT_CHALLENGE_REPOSITORY_TOKEN)
+        const where = {organizationId_nonce: {organizationId: testAgent.organizationId, nonce}}
+        wrapTaskEitherWithSideEffect(repository, "getChallengeByNonce", async () => {
+          await prisma.agentChallenge.update({where, data: {occ: {increment: 1}}})
+        })
+
+        // When
+        const response = await supertest(app.getHttpServer()).post(tokenEndpoint()).send(body)
+
+        // Expect
+        expect(response).toHaveStatusCode(HttpStatus.CONFLICT)
+        expect(response.body).toHaveErrorCode("AGENT_CHALLENGE_CONCURRENT_UPDATE")
+        expect(await prisma.agentChallenge.findUniqueOrThrow({where})).toMatchObject({usedAt: null})
       })
 
       describe("good cases", () => {

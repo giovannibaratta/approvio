@@ -3,7 +3,7 @@ import * as E from "fp-ts/Either"
 import {Either, left, right} from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
 import {constants, publicEncrypt, randomBytes, verify} from "crypto"
-import {isUUIDv7, PrefixUnion, DecorableEntity, isDecoratedWith, DynamicDecorators, isObject} from "@utils"
+import {isUUIDv7, PrefixUnion, isObject} from "@utils"
 import {Agent} from "./agent"
 import {v7 as uuidv7} from "uuid"
 
@@ -62,7 +62,6 @@ type NonceValidationError = PrefixUnion<"agent_challenge", "nonce_empty" | "nonc
 type ExpirationValidationError = PrefixUnion<"agent_challenge", "challenge_expired" | "challenge_already_used">
 type NonceGenerationError = PrefixUnion<"agent_challenge", "nonce_generation_failed">
 type DateValidationError = PrefixUnion<"agent_challenge", "expire_before_creation" | "used_at_before_creation">
-type OccValidationError = PrefixUnion<"agent_challenge", "invalid_occ">
 type EncryptionError = PrefixUnion<"agent_challenge", "encryption_failed">
 type AgentBindingError = PrefixUnion<"agent_challenge", "organization_mismatch" | "agent_mismatch">
 type JwtValidationError = PrefixUnion<
@@ -98,10 +97,7 @@ export type AgentChallengeValidationError =
   | AgentReferenceValidationError
   | NonceValidationError
   | ExpirationValidationError
-  | OccValidationError
   | DateValidationError
-
-export type AgentChallengeDecoratedValidationError = AgentChallengeValidationError | OccValidationError
 
 export class AgentChallengeFactory {
   /**
@@ -129,7 +125,7 @@ export class AgentChallengeFactory {
           expiresAt
         })
       }),
-      E.chainW(({challenge}) => this.validate(challenge, {}))
+      E.chainW(({challenge}) => this.validate(challenge))
     )
   }
 
@@ -222,37 +218,15 @@ export class AgentChallengeFactory {
     )
   }
 
-  /**
-   * Validates a decorated agent challenge entity with decorator-specific validation
-   * @param data The decorated challenge data to validate
-   * @param decorators The decorator configuration for additional validation
-   * @returns Either validation error or validated decorated challenge
-   */
-  static validate<T extends AgentChallengeDecoratorSelector>(
-    data: AgentChallengeValidationInput<T>,
-    decorators: T
-  ): Either<AgentChallengeDecoratedValidationError, DecoratedAgentChallenge<T>> {
+  static validate(data: AgentChallengeValidationInput): Either<AgentChallengeValidationError, AgentChallenge> {
     return pipe(
       E.Do,
-      E.bindW("challengeId", () => this.validateChallengeId(data.id)),
+      E.bindW("id", () => this.validateChallengeId(data.id)),
       E.bindW("organizationId", () => this.validateOrganizationId(data.organizationId)),
       E.bindW("agentId", () => this.validateAgentId(data.agentId)),
       E.bindW("nonce", () => this.validateNonce(data.nonce)),
       E.bindW("dates", () => this.validateAgentChallengeDates(data)),
-      E.bindW("decoratorValidation", ({organizationId}) =>
-        this.validateDecorators({...data, organizationId}, decorators)
-      ),
-      E.map(({challengeId, organizationId, agentId, nonce, dates, decoratorValidation}) => {
-        const validated = {
-          id: challengeId,
-          organizationId,
-          agentId,
-          nonce,
-          ...dates,
-          ...decoratorValidation
-        }
-        return validated
-      })
+      E.map(({dates, ...challenge}) => ({...challenge, ...dates}))
     )
   }
 
@@ -262,30 +236,18 @@ export class AgentChallengeFactory {
     if (data.expiresAt <= data.createdAt) return left("agent_challenge_expire_before_creation" as const)
     if (data.usedAt && data.usedAt <= data.createdAt) return left("agent_challenge_used_at_before_creation" as const)
 
-    return right(data)
+    return right({createdAt: data.createdAt, expiresAt: data.expiresAt, usedAt: data.usedAt})
   }
 
-  /**
-   * Marks a decorated challenge as used if it's valid and not expired
-   * @param challenge The decorated challenge to mark as used
-   * @param decorators The decorator selector configuration
-   * @returns Either use error or updated decorated challenge
-   */
-  static markAsUsed<T extends AgentChallengeDecoratorSelector>(
-    challenge: DecoratedAgentChallenge<T>,
-    decorators: T
-  ): Either<AgentChallengeUseError | AgentChallengeDecoratedValidationError, DecoratedAgentChallenge<T>> {
+  static markAsUsed(
+    challenge: AgentChallenge
+  ): Either<AgentChallengeUseError | AgentChallengeValidationError, AgentChallenge> {
     const now = new Date()
 
     if (challenge.usedAt) return left("agent_challenge_challenge_already_used" as const)
     if (now > challenge.expiresAt) return left("agent_challenge_challenge_expired" as const)
 
-    const updatedChallenge: DecoratedAgentChallenge<T> = {
-      ...challenge,
-      usedAt: now
-    }
-
-    return AgentChallengeFactory.validate(updatedChallenge, decorators)
+    return AgentChallengeFactory.validate({...challenge, usedAt: now})
   }
 
   /**
@@ -351,21 +313,6 @@ export class AgentChallengeFactory {
       return left("agent_challenge_nonce_invalid_length")
 
     return right(nonce)
-  }
-
-  private static validateDecorators<T extends AgentChallengeDecoratorSelector>(
-    data: DecoratedAgentChallenge<T>,
-    decorators: T
-  ): Either<OccValidationError, DynamicDecorators<AgentChallengeDecorators, T>> {
-    if (decorators.occ === true) {
-      const occValidation = this.validateOcc((data as DecoratedAgentChallenge<{occ: true}>).occ)
-      if (E.isLeft(occValidation)) return occValidation
-    }
-    return right(data)
-  }
-
-  private static validateOcc(occ: bigint): Either<OccValidationError, bigint> {
-    return right(occ)
   }
 
   /**
@@ -488,32 +435,4 @@ export class AgentChallengeFactory {
   }
 }
 
-export interface AgentChallengeDecorators {
-  occ: bigint
-}
-
-export type AgentChallengeDecoratorSelector = Partial<Record<keyof AgentChallengeDecorators, boolean>>
-
-export type DecoratedAgentChallenge<T extends AgentChallengeDecoratorSelector> = DecorableEntity<
-  AgentChallenge,
-  AgentChallengeDecorators,
-  T
->
-
-type AgentChallengeValidationInput<T extends AgentChallengeDecoratorSelector> = Omit<
-  AgentChallengeData,
-  "organizationId"
-> & {readonly organizationId: string} & DynamicDecorators<AgentChallengeDecorators, T>
-
-export function isDecoratedAgentChallenge<K extends keyof AgentChallengeDecorators>(
-  challenge: DecoratedAgentChallenge<AgentChallengeDecoratorSelector>,
-  key: K,
-  options?: AgentChallengeDecoratorSelector
-): challenge is DecoratedAgentChallenge<AgentChallengeDecoratorSelector & Record<K, true>> {
-  return isDecoratedWith<
-    DecoratedAgentChallenge<AgentChallengeDecoratorSelector>,
-    AgentChallengeDecorators,
-    AgentChallengeDecoratorSelector,
-    keyof AgentChallengeDecorators
-  >(challenge, key, options)
-}
+type AgentChallengeValidationInput = Omit<AgentChallengeData, "organizationId"> & {readonly organizationId: string}

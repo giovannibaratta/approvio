@@ -153,7 +153,6 @@ export function generateErrorResponseForRefreshUserToken(error: RefreshUserToken
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
     case "user_invalid_uuid":
@@ -562,7 +561,6 @@ export function generateErrorResponseForRefreshAgentToken(
     case "agent_challenge_invalid_uuid":
     case "agent_challenge_nonce_empty":
     case "agent_challenge_nonce_invalid_length":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
     case "user_invalid_uuid":

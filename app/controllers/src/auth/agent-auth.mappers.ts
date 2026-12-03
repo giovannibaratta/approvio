@@ -137,7 +137,6 @@ export const generateErrorResponseForChallengeRequest = (
     case "agent_challenge_used_at_before_creation":
     case "agent_name_empty":
     case "agent_name_too_long":
-    case "agent_challenge_invalid_occ":
     case "agent_challenge_agent_id_invalid":
     case "agent_challenge_organization_id_invalid":
     case "agent_challenge_organization_mismatch":
@@ -205,7 +204,6 @@ export const generateErrorResponseForAgentTokenExchange = (
     case "agent_challenge_nonce_invalid_length":
     case "agent_challenge_expire_before_creation":
     case "agent_challenge_used_at_before_creation":
-    case "agent_challenge_invalid_occ":
     case "agent_name_empty":
     case "agent_name_too_long":
     case "agent_role_invalid_uuid":

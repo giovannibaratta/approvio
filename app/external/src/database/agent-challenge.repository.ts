@@ -1,10 +1,5 @@
-import {
-  AgentChallenge,
-  AgentChallengeDecoratedValidationError,
-  AgentChallengeFactory,
-  DecoratedAgentChallenge,
-  TenantContext
-} from "@domain"
+import type {Versioned} from "@services/versioned"
+import {AgentChallenge, AgentChallengeValidationError, AgentChallengeFactory, TenantContext} from "@domain"
 import {Injectable, Logger} from "@nestjs/common"
 import {Prisma, AgentChallenge as PrismaAgentChallenge} from "@prisma/client"
 import {
@@ -35,7 +30,7 @@ export class AgentChallengeDbRepository implements AgentChallengeRepository {
   getChallengeByNonce(
     context: TenantContext,
     nonce: string
-  ): TaskEither<GetChallengeByNonceError, DecoratedAgentChallenge<{occ: true}>> {
+  ): TaskEither<GetChallengeByNonceError, Versioned<AgentChallenge>> {
     return pipe(
       fromPromise(
         () =>
@@ -45,17 +40,18 @@ export class AgentChallengeDbRepository implements AgentChallengeRepository {
         this.mapGetError
       ),
       chainNullableToLeft("agent_challenge_not_found" as const),
-      TE.chainEitherKW(challenge => this.mapPrismaChallengeWithAgentToDecoratedDomain(challenge))
+      TE.chainEitherKW(challenge => this.mapVersionedChallenge(challenge))
     )
   }
 
   updateChallenge(
     context: TenantContext,
-    challenge: DecoratedAgentChallenge<{occ: true}>
+    challenge: AgentChallenge,
+    expectedOcc: bigint
   ): TaskEither<AgentChallengeUpdateError, void> {
     return fromPromise(async () => {
       await this.dbClient.cx.agentChallenge.update({
-        where: {id: challenge.id, organizationId: context.organizationId, occ: challenge.occ},
+        where: {id: challenge.id, organizationId: context.organizationId, occ: expectedOcc},
         data: {
           usedAt: challenge.usedAt ?? null,
           nonce: challenge.nonce,
@@ -92,21 +88,12 @@ export class AgentChallengeDbRepository implements AgentChallengeRepository {
     }
   }
 
-  private mapPrismaChallengeWithAgentToDecoratedDomain(
+  private mapVersionedChallenge(
     challenge: PrismaAgentChallenge
-  ): E.Either<AgentChallengeDecoratedValidationError, DecoratedAgentChallenge<{occ: true}>> {
-    return AgentChallengeFactory.validate(
-      {
-        id: challenge.id,
-        organizationId: challenge.organizationId,
-        agentId: challenge.agentId,
-        nonce: challenge.nonce,
-        expiresAt: challenge.expiresAt,
-        usedAt: challenge.usedAt ?? undefined,
-        createdAt: challenge.createdAt,
-        occ: challenge.occ
-      },
-      {occ: true}
+  ): E.Either<AgentChallengeValidationError, Versioned<AgentChallenge>> {
+    return pipe(
+      AgentChallengeFactory.validate({...challenge, usedAt: challenge.usedAt ?? undefined}),
+      E.map(data => ({...data, occ: challenge.occ}))
     )
   }
 
