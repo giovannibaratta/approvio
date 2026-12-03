@@ -3,14 +3,8 @@ import {pipe} from "fp-ts/function"
 import {chainNullableToLeft} from "./utils"
 import {POSTGRES_BIGINT_LOWER_BOUND} from "./constants"
 import {Injectable} from "@nestjs/common"
-import {
-  Invitation,
-  InvitationFactory,
-  InvitationValidationError,
-  MutationError,
-  TenantContext,
-  Versioned
-} from "@domain"
+import {Invitation, InvitationFactory, InvitationValidationError, MutationError, TenantContext} from "@domain"
+import type {Versioned} from "@services/versioned"
 import {InvitationRepository, RepositoryDependencyError} from "@services"
 import * as E from "fp-ts/Either"
 import * as TE from "fp-ts/TaskEither"
