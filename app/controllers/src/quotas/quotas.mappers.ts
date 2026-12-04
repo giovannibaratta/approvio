@@ -21,6 +21,43 @@ import {
   ServiceUnavailableException
 } from "@nestjs/common"
 import {generateErrorPayload} from "@controllers/error"
+import {
+  ErrorHandler,
+  genericInternalErrors,
+  invalidParameterErrors,
+  mapSharedError
+} from "@controllers/shared/error-handlers"
+
+const genericInternalError: ErrorHandler = () =>
+  new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
+
+const quotaStorageIsUnavailable: ErrorHandler = () =>
+  new ServiceUnavailableException(generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable"))
+
+const invalidParameters: ErrorHandler = error =>
+  new BadRequestException(generateErrorPayload(error.toUpperCase(), "Invalid parameters"))
+
+const errorHandlers = {
+  ...genericInternalErrors,
+  ...invalidParameterErrors,
+  quota_not_found: error => new NotFoundException(generateErrorPayload(error.toUpperCase(), "Quota not found")),
+  quota_unknown_error: genericInternalError,
+  quota_unsupported_node_type: genericInternalError,
+  quota_invalid_organization_id: genericInternalError,
+  retry_exhausted: quotaStorageIsUnavailable,
+  storage_unavailable: quotaStorageIsUnavailable,
+  concurrency_error: quotaStorageIsUnavailable,
+  missing_limit: invalidParameters,
+  missing_scope: invalidParameters,
+  invalid_scope: invalidParameters,
+  missing_quotaType: invalidParameters,
+  invalid_quotaType: invalidParameters,
+  missing_targetId: invalidParameters,
+  invalid_targetId: invalidParameters,
+  invalid_scope_quotaType_combination: invalidParameters,
+  invalid_scope_targetId_combination: invalidParameters,
+  requestor_not_authorized: error => new ForbiddenException(generateErrorPayload(error.toUpperCase(), "Not authorized"))
+} satisfies Record<string, ErrorHandler>
 
 export function mapQuotaToApi(quota: Quota): unknown {
   return {
@@ -47,34 +84,9 @@ export function mapToCreateQuotaRequest(request: QuotaCreate): E.Either<"quota_i
 }
 
 export function generateErrorResponseForGetQuota(error: QuotaGetError): HttpException {
-  const errorCode = error.toUpperCase()
-
   switch (error) {
-    case "quota_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, "Quota not found"))
-    case "quota_unknown_error":
-    case "quota_unsupported_node_type":
-    case "quota_invalid_organization_id":
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
-      return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "retry_exhausted":
-    case "storage_unavailable":
-    case "concurrency_error":
-      return new ServiceUnavailableException(
-        generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable")
-      )
-    case "quota_invalid_id":
-    case "quota_malformed_quota":
-    case "quota_invalid_scope":
-    case "quota_invalid_quota_type":
-    case "quota_invalid_limit":
-    case "quota_missing_target_id":
-    case "quota_invalid_target_id":
-    case "quota_missing_configuration":
-      return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
@@ -82,44 +94,10 @@ export function generateErrorResponseForCreateQuota(error: QuotaValidationError 
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "quota_unknown_error":
-    case "quota_unsupported_node_type":
-    case "quota_invalid_organization_id":
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
-      return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "retry_exhausted":
-    case "storage_unavailable":
-    case "concurrency_error":
-      return new ServiceUnavailableException(
-        generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable")
-      )
     case "quota_already_exists":
       return new ConflictException(generateErrorPayload(errorCode, "Quota already exists"))
-    case "quota_invalid_id":
-    case "quota_malformed_quota":
-    case "quota_invalid_scope":
-    case "quota_invalid_quota_type":
-    case "quota_invalid_limit":
-    case "quota_missing_target_id":
-    case "quota_invalid_target_id":
-    case "quota_missing_configuration":
-    case "malformed_object":
-    case "missing_limit":
-    case "invalid_limit":
-    case "missing_scope":
-    case "invalid_scope":
-    case "missing_quotaType":
-    case "invalid_quotaType":
-    case "missing_targetId":
-    case "invalid_targetId":
-    case "invalid_scope_quotaType_combination":
-    case "invalid_scope_targetId_combination":
-      return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
-    case "requestor_not_authorized":
-      return new ForbiddenException(generateErrorPayload(errorCode, "Not authorized"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
@@ -127,108 +105,28 @@ export function generateErrorResponseForUpdateQuota(error: QuotaValidationError 
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "requestor_not_authorized":
-      return new ForbiddenException(generateErrorPayload(errorCode, "Not authorized"))
-    case "quota_unknown_error":
-    case "quota_unsupported_node_type":
-    case "quota_invalid_organization_id":
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
-      return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "retry_exhausted":
-    case "storage_unavailable":
-    case "concurrency_error":
-      return new ServiceUnavailableException(
-        generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable")
-      )
     case "quota_concurrent_modification_error":
       return new ConflictException(generateErrorPayload(errorCode, "Concurrent modification"))
-    case "quota_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, "Quota not found"))
-    case "quota_invalid_id":
-    case "quota_malformed_quota":
-    case "quota_invalid_scope":
-    case "quota_invalid_quota_type":
-    case "quota_invalid_limit":
-    case "quota_missing_target_id":
-    case "quota_invalid_target_id":
-    case "quota_missing_configuration":
-    case "malformed_object":
-    case "missing_limit":
-    case "invalid_limit":
-    case "missing_scope":
-    case "invalid_scope":
-    case "missing_quotaType":
-    case "invalid_quotaType":
-    case "missing_targetId":
-    case "invalid_targetId":
-    case "invalid_scope_quotaType_combination":
-    case "invalid_scope_targetId_combination":
-      return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
 export function generateErrorResponseForDeleteQuota(error: QuotaDeleteError): HttpException {
-  const errorCode = error.toUpperCase()
-
   switch (error) {
-    case "quota_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, "Quota not found"))
-    case "quota_unknown_error":
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
-      return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "retry_exhausted":
-    case "storage_unavailable":
-    case "concurrency_error":
-      return new ServiceUnavailableException(
-        generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable")
-      )
-    case "requestor_not_authorized":
-      return new ForbiddenException(generateErrorPayload(errorCode, "Not authorized"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
 export function generateErrorResponseForListQuotas(
   error: ListQuotasParamsValidationError | QuotaListError
 ): HttpException {
-  const errorCode = error.toUpperCase()
-
   switch (error) {
-    case "malformed_object":
-    case "invalid_page":
-    case "invalid_limit":
-    case "invalid_scope":
-    case "invalid_targetId":
-    case "invalid_quotaType":
-    case "quota_invalid_limit":
-    case "quota_invalid_scope":
-    case "quota_invalid_id":
-    case "quota_malformed_quota":
-    case "quota_invalid_quota_type":
-    case "quota_missing_target_id":
-    case "quota_invalid_target_id":
-    case "quota_missing_configuration":
-      return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
-    case "quota_unknown_error":
-    case "quota_unsupported_node_type":
     case "invalid_search":
-    case "quota_invalid_organization_id":
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "retry_exhausted":
-    case "storage_unavailable":
-    case "concurrency_error":
-      return new ServiceUnavailableException(
-        generateErrorPayload("STORAGE_UNAVAILABLE", "Quota storage is unavailable")
-      )
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 

@@ -7,7 +7,6 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
-  PreconditionFailedException,
   UnprocessableEntityException
 } from "@nestjs/common"
 import {
@@ -25,6 +24,41 @@ import {pipe} from "fp-ts/function"
 import * as O from "fp-ts/Option"
 import {Option} from "fp-ts/Option"
 import {AuthenticatedEntity, OrganizationId} from "@domain"
+import {
+  ContextualErrorHandler,
+  entityTagErrors,
+  internalDataErrors,
+  mapSharedContextualError,
+  requestFormatErrors,
+  serviceFailureErrors,
+  unexpectedFailureErrors
+} from "@controllers/shared/error-handlers"
+
+const contextualErrorHandlers = {
+  ...entityTagErrors,
+  ...internalDataErrors,
+  ...requestFormatErrors,
+  ...serviceFailureErrors,
+  ...unexpectedFailureErrors,
+  user_not_found: (error, context) =>
+    new NotFoundException(generateErrorPayload(error.toUpperCase(), `${context}: User not found`)),
+  role_assignments_empty: (error, context) =>
+    new BadRequestException(generateErrorPayload(error.toUpperCase(), `${context}: Roles array cannot be empty`)),
+  role_unknown_role_name: (error, context) =>
+    new BadRequestException(generateErrorPayload(error.toUpperCase(), `${context}: Unknown role name`)),
+  role_scope_incompatible_with_template: (error, context) =>
+    new BadRequestException(
+      generateErrorPayload(error.toUpperCase(), `${context}: the specified scope is not supported by this role`)
+    ),
+  conflicting_isolation_level: (_error, context) =>
+    new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", `${context}: An unexpected error occurred`)),
+  concurrency_error: (error, context) => {
+    Logger.error(`${context}: Unhandled service failure: ${error}`)
+    return new InternalServerErrorException(
+      generateErrorPayload("UNKNOWN_ERROR", `${context}: An unexpected error occurred`)
+    )
+  }
+} satisfies Record<string, ContextualErrorHandler>
 
 export function mapUserToApi({user, groups}: UserDetails): UserApi {
   return {
@@ -44,8 +78,6 @@ export function generateErrorResponseForGetUser(error: GetUserError, context: st
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "user_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: User not found`))
     case "request_invalid_user_identifier":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: invalid identifier`))
     case "invalid_organization_id":
@@ -79,8 +111,6 @@ export function generateErrorResponseForGetUser(error: GetUserError, context: st
     case "role_scope_incompatible_with_template":
     case "role_entity_type_role_restriction":
     case "role_invalid_structure":
-    case "unknown_error":
-    case "conflicting_isolation_level":
     case "concurrency_error":
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unexpected error occurred`)
@@ -96,6 +126,8 @@ export function generateErrorResponseForGetUser(error: GetUserError, context: st
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -126,31 +158,16 @@ export function generateErrorResponseForUserRoleAssignment(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_etag":
-      return new PreconditionFailedException(
-        generateErrorPayload("INVALID_ETAG", "If-Match must be a current entity tag")
-      )
     case "quota_exceeded":
       throw new ForbiddenException(
         generateErrorPayload(errorCode, `${context}: quota exceeded for assigning roles to user`)
       )
-    case "malformed_object":
-    case "missing_roles":
-    case "invalid_roles":
-    case "invalid_concurrency_control":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid request format`))
-    case "user_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: User not found`))
     case "workflow_template_not_found":
       return new BadRequestException(
         generateErrorPayload(errorCode, `${context}: Workflow template not found for role assignment`)
       )
     case "requestor_not_authorized":
       return new ForbiddenException(generateErrorPayload(errorCode, `${context}: Not authorized to assign roles`))
-    case "role_assignments_empty":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Roles array cannot be empty`))
-    case "role_unknown_role_name":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Unknown role name`))
     case "role_assignments_exceed_maximum":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Request contains too many roles`))
     case "role_total_roles_exceed_maximum":
@@ -163,33 +180,11 @@ export function generateErrorResponseForUserRoleAssignment(
     case "role_resource_not_allowed_for_scope":
     case "role_invalid_structure":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid role assignment format`))
-    case "role_scope_incompatible_with_template":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: the specified scope is not supported by this role`)
-      )
     case "role_entity_type_role_restriction":
       return new BadRequestException(
         generateErrorPayload(errorCode, `${context}: This role type cannot be assigned to this entity`)
       )
-    case "user_invalid_uuid":
-    case "user_display_name_empty":
-    case "user_display_name_too_long":
-    case "user_org_role_invalid":
-    case "user_role_assignments_invalid_format":
-    case "user_duplicate_roles":
-    case "role_invalid_uuid":
-    case "role_name_empty":
-    case "role_name_too_long":
-    case "role_name_invalid_characters":
-    case "role_permissions_empty":
-    case "role_permission_invalid":
-      Logger.error(`${context}: Found internal data inconsistency: ${error}`)
-      return new InternalServerErrorException(
-        generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
-      )
     case "quota_check_error":
-    case "unknown_error":
-    case "conflicting_isolation_level":
     case "audit_log_malformed_object":
     case "audit_log_invalid_audit_type":
     case "audit_log_invalid_entity_type":
@@ -211,13 +206,8 @@ export function generateErrorResponseForUserRoleAssignment(
     case "agent_name_cannot_be_uuid":
     case "invalid_organization_id":
     case "tenant_context_required":
-    case "concurrency_error":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
-    case "agent_invalid_organization_id":
-    case "agent_role_organization_mismatch":
-    case "agent_invalid_status":
-    case "agent_update_before_create":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":
@@ -235,28 +225,12 @@ export function generateErrorResponseForUserRoleAssignment(
     case "agent_role_scope_incompatible_with_template":
     case "agent_role_entity_type_role_restriction":
     case "agent_role_invalid_structure":
-    case "step_up_required":
-    case "step_up_invalid":
-    case "step_up_consumed":
-    case "invalid_reference":
-    case "resource_already_exists":
-    case "resource_in_use":
-    case "organization_owner_required":
-    case "invalid_transition":
-    case "invitation_invalid":
-    case "agent_not_found":
-    case "audit_log_organization_mismatch":
-    case "audit_log_invalid_schema_version":
-    case "user_role_organization_mismatch":
-    case "user_update_before_create":
-    case "user_invalid_organization_id":
-    case "user_invalid_account_id":
-    case "user_status_invalid":
-    case "user_membership_roles_invalid":
       Logger.error(`${context}: Unhandled service failure: ${error}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unexpected error occurred`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -268,27 +242,12 @@ export function generateErrorResponseForUserRoleRemoval(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_etag":
-      return new PreconditionFailedException(
-        generateErrorPayload("INVALID_ETAG", "If-Match must be a current entity tag")
-      )
-    case "malformed_object":
-    case "missing_roles":
-    case "invalid_roles":
-    case "invalid_concurrency_control":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid request format`))
-    case "user_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: User not found`))
     case "workflow_template_not_found":
       return new BadRequestException(
         generateErrorPayload(errorCode, `${context}: Workflow template not found for role removal`)
       )
     case "requestor_not_authorized":
       return new ForbiddenException(generateErrorPayload(errorCode, `${context}: Not authorized to remove roles`))
-    case "role_assignments_empty":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Roles array cannot be empty`))
-    case "role_unknown_role_name":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Unknown role name`))
     case "role_assignments_exceed_maximum":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Request contains too many roles`))
     case "role_total_roles_exceed_maximum":
@@ -301,32 +260,10 @@ export function generateErrorResponseForUserRoleRemoval(
     case "role_resource_not_allowed_for_scope":
     case "role_invalid_structure":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid role removal format`))
-    case "role_scope_incompatible_with_template":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: the specified scope is not supported by this role`)
-      )
     case "role_entity_type_role_restriction":
       return new BadRequestException(
         generateErrorPayload(errorCode, `${context}: This role type cannot be removed from this entity`)
       )
-    case "user_invalid_uuid":
-    case "user_display_name_empty":
-    case "user_display_name_too_long":
-    case "user_org_role_invalid":
-    case "user_role_assignments_invalid_format":
-    case "user_duplicate_roles":
-    case "role_invalid_uuid":
-    case "role_name_empty":
-    case "role_name_too_long":
-    case "role_name_invalid_characters":
-    case "role_permissions_empty":
-    case "role_permission_invalid":
-      Logger.error(`${context}: Found internal data inconsistency: ${error}`)
-      return new InternalServerErrorException(
-        generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
-      )
-    case "unknown_error":
-    case "conflicting_isolation_level":
     case "audit_log_malformed_object":
     case "audit_log_invalid_audit_type":
     case "audit_log_invalid_entity_type":
@@ -348,13 +285,8 @@ export function generateErrorResponseForUserRoleRemoval(
     case "agent_name_cannot_be_uuid":
     case "invalid_organization_id":
     case "tenant_context_required":
-    case "concurrency_error":
     case "agent_key_decode_error":
     case "agent_invalid_uuid":
-    case "agent_invalid_organization_id":
-    case "agent_role_organization_mismatch":
-    case "agent_invalid_status":
-    case "agent_update_before_create":
     case "agent_role_invalid_uuid":
     case "agent_role_name_empty":
     case "agent_role_name_too_long":
@@ -372,29 +304,13 @@ export function generateErrorResponseForUserRoleRemoval(
     case "agent_role_scope_incompatible_with_template":
     case "agent_role_entity_type_role_restriction":
     case "agent_role_invalid_structure":
-    case "step_up_required":
-    case "step_up_invalid":
-    case "step_up_consumed":
-    case "invalid_reference":
-    case "resource_already_exists":
-    case "resource_in_use":
-    case "organization_owner_required":
-    case "invalid_transition":
     case "quota_exceeded":
-    case "invitation_invalid":
-    case "agent_not_found":
-    case "audit_log_organization_mismatch":
-    case "audit_log_invalid_schema_version":
-    case "user_role_organization_mismatch":
-    case "user_update_before_create":
-    case "user_invalid_organization_id":
-    case "user_invalid_account_id":
-    case "user_status_invalid":
-    case "user_membership_roles_invalid":
       Logger.error(`${context}: Unhandled service failure: ${error}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unexpected error occurred`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 

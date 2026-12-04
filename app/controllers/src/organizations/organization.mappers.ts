@@ -37,6 +37,15 @@ import {
 import {generateErrorPayload} from "../error"
 import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
+import {ErrorHandler, invalidParameterErrors, mapSharedError} from "@controllers/shared/error-handlers"
+
+const errorHandlers = {
+  ...invalidParameterErrors,
+  requestor_not_authorized: error =>
+    new ForbiddenException(
+      generateErrorPayload(error.toUpperCase(), "Requestor is not authorized to perform this operation")
+    )
+} satisfies Record<string, ErrorHandler>
 
 export type GetEntitlementsError = "malformed_response" | "unknown_error" | EffectiveQuotasError
 
@@ -110,21 +119,6 @@ export function generateErrorResponseForGetEntitlements(error: GetEntitlementsEr
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_page":
-    case "invalid_limit":
-    case "quota_invalid_limit":
-    case "quota_invalid_id":
-    case "quota_malformed_quota":
-    case "quota_invalid_scope":
-    case "quota_invalid_quota_type":
-    case "quota_missing_target_id":
-    case "quota_invalid_target_id":
-    case "quota_missing_configuration":
-      return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(errorCode, "Requestor is not authorized to perform this operation")
-      )
     case "quota_not_found":
       return new NotFoundException(generateErrorPayload(errorCode, "Organization not found"))
     case "quota_unknown_error":
@@ -142,6 +136,8 @@ export function generateErrorResponseForGetEntitlements(error: GetEntitlementsEr
     case "malformed_response":
     case "unknown_error":
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Internal server error"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
@@ -197,10 +193,6 @@ export function generateErrorResponseForGetUsage(error: GetUsageError): HttpExce
     case "quota_exceeded":
     case "quota_missing_configuration":
       return new BadRequestException(generateErrorPayload(errorCode, "Quota error"))
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(errorCode, "Requestor is not authorized to perform this operation")
-      )
     case "organization_not_found":
       return new NotFoundException(generateErrorPayload(errorCode, "Organization not found"))
     case "quota_not_found":
@@ -260,6 +252,8 @@ export function generateErrorResponseForGetUsage(error: GetUsageError): HttpExce
     case "malformed_response":
     case "unknown_error":
       return new InternalServerErrorException(generateErrorPayload("INTERNAL_SERVER_ERROR", "Internal server error"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 

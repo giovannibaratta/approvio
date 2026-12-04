@@ -12,6 +12,17 @@ import * as E from "fp-ts/Either"
 import * as A from "fp-ts/Array"
 import {ExtractLeftFromMethod} from "@utils"
 import {pipe} from "fp-ts/function"
+import {
+  ErrorHandler,
+  genericInternalErrors,
+  invalidParameterErrors,
+  mapSharedError
+} from "@controllers/shared/error-handlers"
+
+const errorHandlers = {
+  ...genericInternalErrors,
+  ...invalidParameterErrors
+} satisfies Record<string, ErrorHandler>
 
 const DEFAULT_LIMIT = 20
 
@@ -88,10 +99,6 @@ export function generateErrorResponseForListAuditLogs(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_organization_id":
-    case "tenant_context_required":
-    case "organization_mismatch":
-    case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
     case "concurrency_error":
@@ -105,17 +112,16 @@ export function generateErrorResponseForListAuditLogs(
     case "audit_log_organization_mismatch":
     case "unknown_error":
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Unknown error"))
-    case "malformed_object":
-    case "invalid_limit":
     case "invalid_cursor":
     case "invalid_targets":
     case "invalid_actors":
     case "invalid_audit_types":
-    case "invalid_page":
     case "invalid_search":
       return new BadRequestException(generateErrorPayload(errorCode, "Invalid parameters"))
     case "requestor_not_authorized":
       return new ForbiddenException(generateErrorPayload(errorCode, "Not authorized to list audit logs"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
