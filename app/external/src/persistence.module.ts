@@ -1,3 +1,8 @@
+import {
+  OPERATOR_BOOTSTRAP_REPOSITORY_TOKEN,
+  OPERATOR_BOOTSTRAP_TRANSACTION_TOKEN
+} from "@services/operator-bootstrap/interfaces"
+import {OperatorBootstrapDbRepository} from "./database/operator-bootstrap.repository"
 import {UnsupportedWorkerDatabaseCore} from "./database/unsupported-worker-database-core"
 import {WORKER_DATABASE_CORE_TOKEN} from "./database/worker-database-core.token"
 import {WorkerOrganizationStatusDbRepository} from "./database/worker-organization-status.repository"
@@ -311,6 +316,8 @@ const organizationStatusRepository = {
 }
 
 const repositories = [
+  {provide: OPERATOR_BOOTSTRAP_REPOSITORY_TOKEN, useClass: OperatorBootstrapDbRepository},
+  {provide: OPERATOR_BOOTSTRAP_TRANSACTION_TOKEN, useExisting: OPERATOR_BOOTSTRAP_REPOSITORY_TOKEN},
   auditLogRepository,
   agentRepository,
   agentChallengeRepository,
