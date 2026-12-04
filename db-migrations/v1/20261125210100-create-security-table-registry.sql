@@ -109,6 +109,7 @@ VALUES
   ('platform_account_identities'),
   ('platform_sessions'),
   ('platform_security_events'),
+  ('platform_sso_providers'),
   ('tenant_crud'),
   ('tenant_workflow_read'),
   ('tenant_workflow_update'),
@@ -146,6 +147,7 @@ VALUES
   ('platform_account_identities', 'approvio_identity_runtime', ARRAY['SELECT', 'INSERT', 'UPDATE'], NULL),
   ('platform_sessions', 'approvio_session_runtime', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'], NULL),
   ('platform_security_events', 'approvio_security_runtime', ARRAY['INSERT'], NULL),
+  ('platform_sso_providers', 'approvio_security_runtime', ARRAY['SELECT', 'INSERT'], NULL),
   -- Tenant tables use row-level isolation; discovery access, when needed, is column-limited.
   ('tenant_crud', 'approvio_tenant_runtime', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'], NULL),
   -- Workflow execution shares tenant repositories with narrower worker write permissions.

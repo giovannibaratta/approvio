@@ -35,7 +35,11 @@ export async function simulateOidcAuthorization(
   const providerConfig = configProvider.oidcProviders.get(providerId)
   if (!providerConfig) throw new Error(`OIDC provider with id "${providerId}" not found in test configuration`)
 
-  const oidcApiUrl = `${providerConfig.issuerUrl}/api/v1/user`
+  // The mock also serves HTTPS on 4012; use it directly for mock API calls because plain http
+  // requests are 307-redirected to https, which breaks calls that expect a 302 login redirect.
+  // The self-signed certificate is trusted via NODE_EXTRA_CA_CERTS in .env.test.
+  const mockBaseUrl = process.env.OIDC_MOCK_HTTPS_URL ?? "https://localhost:4012"
+  const oidcApiUrl = `${mockBaseUrl}/api/v1/user`
   const createUserResponse = await axios.post(oidcApiUrl, testUser, {
     headers: {"Content-Type": "application/json"}
   })
@@ -79,7 +83,7 @@ export async function simulateOidcAuthorization(
     __RequestVerificationToken: verificationToken
   })
 
-  const loginResponse = await axios.post(`${providerConfig.issuerUrl}/Account/Login`, loginFormData.toString(), {
+  const loginResponse = await axios.post(`${mockBaseUrl}/Account/Login`, loginFormData.toString(), {
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
       Cookie: cookieHeader,
@@ -101,7 +105,7 @@ export async function simulateOidcAuthorization(
   const updatedCookieHeader = allCookies.map(cookie => cookie.split(";")[0]).join("; ")
 
   // Follow the authorization callback redirect to get the actual authorization code
-  const callbackResponse = await axios.get(`${providerConfig.issuerUrl}${location}`, {
+  const callbackResponse = await axios.get(`${mockBaseUrl}${location}`, {
     maxRedirects: 0,
     validateStatus: status => status === 302,
     headers: {

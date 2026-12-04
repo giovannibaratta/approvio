@@ -1,3 +1,4 @@
+import {OPERATOR_OIDC_DISCOVERY_TOKEN} from "@services/operator-bootstrap/interfaces"
 import {Module} from "@nestjs/common"
 import {
   EMAIL_EXTERNAL_TOKEN,
@@ -39,7 +40,14 @@ const leverProvider = {
   useClass: OpenFeatureLeverProvider
 }
 
-const providers = [emailProvider, oidcProvider, httpClientProvider, slackProvider, leverProvider]
+const providers = [
+  emailProvider,
+  oidcProvider,
+  httpClientProvider,
+  slackProvider,
+  leverProvider,
+  {provide: OPERATOR_OIDC_DISCOVERY_TOKEN, useExisting: OidcBootstrapService}
+]
 
 @Module({
   imports: [ConfigModule],

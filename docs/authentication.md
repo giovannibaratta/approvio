@@ -1,5 +1,7 @@
 # Authentication Configuration
 
+See [Operator bootstrap](operator-bootstrap.md) for initial platform authentication setup.
+
 This document describes how to configure the authentication for the application. The application uses OpenID Connect (OIDC) for user authentication and supports various Identity Providers (IDPs) such as Google, Okta, and others.
 
 ## Configuration
