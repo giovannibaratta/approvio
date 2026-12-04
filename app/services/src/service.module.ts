@@ -1,3 +1,4 @@
+import {OperatorBootstrapService} from "./operator-bootstrap/operator-bootstrap.service"
 import {EventReceiptService} from "./durable-work/event-receipt.service"
 import {DispatchService} from "./durable-work/dispatch.service"
 import {DynamicModule, Module} from "@nestjs/common"
@@ -44,6 +45,7 @@ import {TenantOutboxRelayService} from "./durable-work/tenant-outbox-relay.servi
 import {OrganizationAdmissionService} from "./tenancy/organization-admission.service"
 
 const services = [
+  OperatorBootstrapService,
   AgentService,
   AuditLogService,
   GroupService,

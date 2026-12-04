@@ -318,6 +318,7 @@ export class MockKeyPool {
 }
 
 export class MockConfigProvider implements ConfigProviderInterface {
+  operatorBootstrapSecret?: string
   isPrivilegeMode: boolean
   databaseConfig: DatabaseConfig
   emailProviderConfig: Option<EmailProviderConfig>
@@ -439,6 +440,7 @@ export class MockConfigProvider implements ConfigProviderInterface {
       deploymentEdition: "self_hosted"
     }
 
+    this.operatorBootstrapSecret = provider.operatorBootstrapSecret
     this.isPrivilegeMode = provider.isPrivilegeMode
     this.databaseConfig = {
       ...provider.databaseConfig,

@@ -781,3 +781,16 @@ model ApprovioSecurityProfilePolicy {
   @@map("approvio_security_profile_policies")
   @@ignore
 }
+
+model PlatformSsoProvider {
+  id                    String   @id
+  createdAt             DateTime @map("created_at") @db.Timestamptz(6)
+  issuerUrl             String   @map("issuer_url")
+  clientId              String   @map("client_id")
+  redirectUri           String   @map("redirect_uri")
+  groupsClaim           String   @map("groups_claim")
+  encryptedClientSecret String   @map("encrypted_client_secret")
+  superadminGroups      String[] @map("superadmin_groups")
+
+  @@map("platform_sso_providers")
+}

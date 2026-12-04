@@ -1,3 +1,4 @@
+import {OperatorOidcConfiguration} from "@services/operator-bootstrap/interfaces"
 import {Injectable, Logger, OnApplicationBootstrap} from "@nestjs/common"
 import {TaskEither} from "fp-ts/TaskEither"
 import * as TE from "fp-ts/TaskEither"
@@ -47,6 +48,27 @@ export class OidcBootstrapService implements OnApplicationBootstrap {
 
     await Promise.all(discoveryPromises)
     this.logger.log("All OIDC configurations initialized successfully.")
+  }
+
+  validateOperatorProvider(provider: OperatorOidcConfiguration): TaskEither<"invalid_operator_oidc_provider", void> {
+    return TE.tryCatch(
+      async () => {
+        const configuration = await client.discovery(
+          new URL(provider.issuerUrl),
+          provider.clientId,
+          undefined,
+          undefined,
+          {
+            timeout: 5
+          }
+        )
+        const metadata = configuration.serverMetadata()
+        for (const endpoint of [metadata.authorization_endpoint, metadata.token_endpoint, metadata.jwks_uri])
+          if (!endpoint || !URL.canParse(endpoint) || new URL(endpoint).protocol !== "https:")
+            throw new Error("Invalid operator OIDC endpoint")
+      },
+      () => "invalid_operator_oidc_provider"
+    )
   }
 
   private createConfiguration(oidcConfig: OidcProviderConfig): TaskEither<OidcError, client.Configuration> {
