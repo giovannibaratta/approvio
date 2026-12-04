@@ -50,6 +50,39 @@ import {ExtractLeftFromFn, ExtractLeftFromMethod, getStringAsEnum} from "@utils"
 import {Either, isLeft, right} from "fp-ts/Either"
 import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
+import {
+  ContextualErrorHandler,
+  insufficientPermissionErrors,
+  internalDataErrors,
+  listParameterErrors,
+  mapSharedContextualError,
+  unknownOperationErrors
+} from "@controllers/shared/error-handlers"
+
+const contextualErrorHandlers = {
+  ...insufficientPermissionErrors,
+  ...internalDataErrors,
+  ...listParameterErrors,
+  ...unknownOperationErrors,
+  workflow_template_approval_group_not_found: (error, context) =>
+    new BadRequestException(
+      generateErrorPayload(error.toUpperCase(), `${context}: Approval group not found in this organization`)
+    ),
+  workflow_template_already_exists: (error, context) =>
+    new ConflictException(
+      generateErrorPayload(error.toUpperCase(), `${context}: Workflow template with this name already exists`)
+    ),
+  conflicting_isolation_level: (_error, context) =>
+    new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", `${context}: An unknown error occurred`)),
+  workflow_template_not_found: (error, context) =>
+    new NotFoundException(generateErrorPayload(error.toUpperCase(), `${context}: Workflow template not found`)),
+  workflow_template_not_active: (error, context) =>
+    new BadRequestException(generateErrorPayload(error.toUpperCase(), `${context}: Workflow template is not active`)),
+  workflow_template_not_pending_deprecation: (error, context) =>
+    new BadRequestException(
+      generateErrorPayload(error.toUpperCase(), `${context}: Workflow template is not pending deprecation`)
+    )
+} satisfies Record<string, ContextualErrorHandler>
 
 export function createWorkflowTemplateApiToServiceModel(data: {
   workflowTemplateData: WorkflowTemplateCreateApi
@@ -349,13 +382,6 @@ export function generateErrorResponseForCreateWorkflowTemplate(
       return new ForbiddenException(
         generateErrorPayload(errorCode, `${context}: quota exceeded for creating workflow template`)
       )
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(
-          errorCode,
-          `${context}: entity does not have sufficient permissions to perform this operation`
-        )
-      )
     case "approval_rule_and_rule_must_have_rules":
     case "approval_rule_group_rule_invalid_group_id":
     case "approval_rule_group_rule_invalid_min_count":
@@ -383,29 +409,12 @@ export function generateErrorResponseForCreateWorkflowTemplate(
     case "workflow_action_webhook_url_invalid":
     case "workflow_action_redact_invalid":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid workflow template data`))
-    case "workflow_template_approval_group_not_found":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: Approval group not found in this organization`)
-      )
-    case "workflow_template_already_exists":
-      return new ConflictException(
-        generateErrorPayload(errorCode, `${context}: Workflow template with this name already exists`)
-      )
     case "workflow_template_update_before_create":
       Logger.error(`${context}: Found internal data inconsistency: ${error}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Found internal data inconsistency`)
       )
-    case "quota_check_error":
     case "unknown_error":
-    case "encryption_failed":
-    case "decryption_failed":
-    case "ciphertext_context_mismatch":
-    case "invalid_encryption_context":
-    case "cross_organization_reencryption_forbidden":
-    case "incompatible_reencryption_context":
-    case "unsupported_format":
-    case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
     case "concurrency_error":
@@ -420,6 +429,8 @@ export function generateErrorResponseForCreateWorkflowTemplate(
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Found internal data inconsistency`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -432,59 +443,23 @@ export function generateErrorResponseForGetWorkflowTemplate(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "workflow_template_not_found":
     case "active_workflow_template_not_found":
       return new NotFoundException(generateErrorPayload(errorCode, `${context}: Workflow template not found`))
     case "unknown_error":
-    case "encryption_failed":
-    case "decryption_failed":
-    case "ciphertext_context_mismatch":
-    case "invalid_encryption_context":
-    case "cross_organization_reencryption_forbidden":
-    case "incompatible_reencryption_context":
-    case "unsupported_format":
-    case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
     case "concurrency_error":
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unknown error occurred`)
       )
-    case "approval_rule_and_rule_must_have_rules":
-    case "approval_rule_group_rule_invalid_group_id":
-    case "approval_rule_group_rule_invalid_min_count":
-    case "approval_rule_invalid_rule_type":
-    case "approval_rule_malformed_content":
-    case "approval_rule_max_rule_nesting_exceeded":
-    case "approval_rule_or_rule_must_have_rules":
-    case "workflow_action_recipients_empty":
-    case "workflow_action_recipients_invalid_email":
-    case "workflow_action_type_invalid":
-    case "workflow_action_url_invalid":
-    case "workflow_action_method_invalid":
-    case "workflow_template_description_too_long":
-    case "workflow_template_expires_in_hours_invalid":
-    case "workflow_template_name_empty":
-    case "workflow_template_name_invalid_characters":
-    case "workflow_template_name_too_long":
-    case "workflow_template_status_invalid":
-    case "workflow_template_update_before_create":
-    case "workflow_template_version_invalid_format":
-    case "workflow_template_version_invalid_number":
-    case "workflow_template_version_too_long":
-    case "workflow_template_space_id_invalid_uuid":
-    case "workflow_action_missing_http_method":
-    case "workflow_action_headers_invalid":
-    case "workflow_action_webhook_url_invalid":
-    case "workflow_action_redact_invalid":
     case "workflow_template_organization_id_invalid_uuid":
-    case "invalid_organization_id":
-    case "tenant_context_required":
     case "organization_mismatch":
       Logger.error(`${context}: Found internal data inconsistency: ${error}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -501,13 +476,6 @@ export function generateErrorResponseForUpdateWorkflowTemplate(
       return new PreconditionFailedException(
         generateErrorPayload(errorCode, "Use the ETag from the workflow template response in If-Match")
       )
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(
-          errorCode,
-          `${context}: entity does not have sufficient permissions to perform this operation`
-        )
-      )
     case "active_workflow_template_not_found":
     case "concurrency_error":
       return new ConflictException(
@@ -545,30 +513,7 @@ export function generateErrorResponseForUpdateWorkflowTemplate(
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Found internal data inconsistency`)
       )
-    case "workflow_template_approval_group_not_found":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: Approval group not found in this organization`)
-      )
-    case "workflow_template_already_exists":
-      return new ConflictException(
-        generateErrorPayload(errorCode, `${context}: Workflow template with this name already exists`)
-      )
-    case "workflow_template_not_active":
-      return new BadRequestException(generateErrorPayload(errorCode, `${context}: Workflow template is not active`))
-    case "workflow_template_not_pending_deprecation":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: Workflow template is not pending deprecation`)
-      )
-    case "quota_check_error":
     case "unknown_error":
-    case "encryption_failed":
-    case "decryption_failed":
-    case "ciphertext_context_mismatch":
-    case "invalid_encryption_context":
-    case "cross_organization_reencryption_forbidden":
-    case "incompatible_reencryption_context":
-    case "unsupported_format":
-    case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
       return new InternalServerErrorException(
@@ -576,16 +521,14 @@ export function generateErrorResponseForUpdateWorkflowTemplate(
       )
     case "quota_exceeded":
       return new ForbiddenException(generateErrorPayload(errorCode, `${context}: quota exceeded`))
-    case "workflow_template_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: Workflow template not found`))
-    case "invalid_organization_id":
-    case "tenant_context_required":
     case "organization_mismatch":
     case "workflow_template_organization_id_invalid_uuid":
       Logger.error(`${context}: Found internal data inconsistency: ${error}`)
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -598,24 +541,8 @@ export function generateErrorResponseForDeprecateWorkflowTemplate(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(
-          errorCode,
-          `${context}: entity does not have sufficient permissions to perform this operation`
-        )
-      )
     case "active_workflow_template_not_found":
-    case "workflow_template_not_active":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Workflow template is not active`))
-    case "workflow_template_not_pending_deprecation":
-      return new BadRequestException(
-        generateErrorPayload(errorCode, `${context}: Workflow template is not pending deprecation`)
-      )
-    case "workflow_template_already_exists":
-      return new ConflictException(
-        generateErrorPayload(errorCode, `${context}: Workflow template with this name already exists`)
-      )
     case "concurrency_error":
       return new ConflictException(
         generateErrorPayload(errorCode, `${context}: Workflow template has been updated concurrently`)
@@ -657,21 +584,13 @@ export function generateErrorResponseForDeprecateWorkflowTemplate(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unknown error occurred`)
       )
     case "unknown_error":
-    case "encryption_failed":
-    case "decryption_failed":
-    case "ciphertext_context_mismatch":
-    case "invalid_encryption_context":
-    case "cross_organization_reencryption_forbidden":
-    case "incompatible_reencryption_context":
-    case "unsupported_format":
-    case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: An unknown error occurred`)
       )
-    case "workflow_template_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: Workflow template not found`))
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -685,9 +604,6 @@ export function generateErrorResponseForListWorkflowTemplates(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_page":
-    case "invalid_limit":
-    case "invalid_search":
     case "invalid_search_mode":
     case "invalid_search_length":
     case "invalid_space_identifier":
@@ -698,13 +614,6 @@ export function generateErrorResponseForListWorkflowTemplates(
     case "sort_direction_without_sort_by":
     case "sort_direction_length_mismatch":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: invalid list parameters`))
-    case "requestor_not_authorized":
-      return new ForbiddenException(
-        generateErrorPayload(
-          errorCode,
-          `${context}: entity does not have sufficient permissions to perform this operation`
-        )
-      )
     case "approval_rule_and_rule_must_have_rules":
     case "approval_rule_group_rule_invalid_group_id":
     case "approval_rule_group_rule_invalid_min_count":
@@ -753,5 +662,7 @@ export function generateErrorResponseForListWorkflowTemplates(
       return new ServiceUnavailableException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Storage is unavailable`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }

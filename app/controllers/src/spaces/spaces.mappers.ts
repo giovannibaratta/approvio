@@ -19,6 +19,29 @@ import {
 } from "@nestjs/common"
 import {Either, right} from "fp-ts/Either"
 import {generateErrorPayload} from "@controllers/error"
+import {ContextualErrorHandler, listParameterErrors, mapSharedContextualError} from "@controllers/shared/error-handlers"
+
+const reportedAuthDataInconsistency: ContextualErrorHandler = (error, context) => {
+  Logger.error(`Found internal data inconsistency: ${error}`)
+  return new InternalServerErrorException(
+    generateErrorPayload("UNKNOWN_ERROR", `${context}: internal data inconsistency`)
+  )
+}
+
+const contextualErrorHandlers = {
+  ...listParameterErrors,
+  space_name_empty: reportedAuthDataInconsistency,
+  space_name_too_long: reportedAuthDataInconsistency,
+  space_name_invalid_characters: reportedAuthDataInconsistency,
+  space_description_too_long: reportedAuthDataInconsistency,
+  space_invalid_uuid: reportedAuthDataInconsistency,
+  space_update_before_create: reportedAuthDataInconsistency,
+  space_invalid_organization_id: reportedAuthDataInconsistency,
+  concurrency_error: (_error, context) =>
+    new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", `${context}: an unexpected error occurred`)),
+  space_not_found: (error, context) =>
+    new NotFoundException(generateErrorPayload(error.toUpperCase(), `${context}: space not found`))
+} satisfies Record<string, ContextualErrorHandler>
 
 export function createSpaceApiToServiceModel(data: {
   request: SpaceCreate
@@ -148,8 +171,6 @@ export function generateErrorResponseForGetSpace(error: GetSpaceError, context: 
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "space_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: space not found`))
     case "requestor_not_authorized":
       return new ForbiddenException(
         generateErrorPayload(errorCode, `${context}: you are not authorized to perform this action`)
@@ -158,17 +179,9 @@ export function generateErrorResponseForGetSpace(error: GetSpaceError, context: 
     case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
-    case "concurrency_error":
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: an unexpected error occurred`)
       )
-    case "space_name_empty":
-    case "space_name_too_long":
-    case "space_name_invalid_characters":
-    case "space_description_too_long":
-    case "space_invalid_uuid":
-    case "space_update_before_create":
-    case "space_invalid_organization_id":
     case "invalid_organization_id":
     case "tenant_context_required":
     case "organization_mismatch":
@@ -176,6 +189,8 @@ export function generateErrorResponseForGetSpace(error: GetSpaceError, context: 
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: internal data inconsistency`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -186,9 +201,6 @@ export function generateErrorResponseForListSpaces(
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "invalid_page":
-    case "invalid_limit":
-    case "invalid_search":
     case "malformed_object":
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: invalid list parameters`))
     case "unknown_error":
@@ -199,13 +211,6 @@ export function generateErrorResponseForListSpaces(
       return new InternalServerErrorException(
         generateErrorPayload(errorCode, `${context}: an unexpected error occurred`)
       )
-    case "space_name_empty":
-    case "space_name_too_long":
-    case "space_name_invalid_characters":
-    case "space_description_too_long":
-    case "space_invalid_uuid":
-    case "space_update_before_create":
-    case "space_invalid_organization_id":
     case "invalid_organization_id":
     case "tenant_context_required":
     case "organization_mismatch":
@@ -215,6 +220,8 @@ export function generateErrorResponseForListSpaces(
       )
     case "requestor_not_authorized":
       return new ForbiddenException(generateErrorPayload(errorCode, `${context}: Requestor not authorized`))
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }
 
@@ -222,8 +229,6 @@ export function generateErrorResponseForDeleteSpace(error: DeleteSpaceError, con
   const errorCode = error.toUpperCase()
 
   switch (error) {
-    case "space_not_found":
-      return new NotFoundException(generateErrorPayload(errorCode, `${context}: space not found`))
     case "requestor_not_authorized":
       return new ForbiddenException(
         generateErrorPayload(errorCode, `${context}: you are not authorized to perform this action`)
@@ -232,7 +237,6 @@ export function generateErrorResponseForDeleteSpace(error: DeleteSpaceError, con
     case "conflicting_isolation_level":
     case "retry_exhausted":
     case "storage_unavailable":
-    case "concurrency_error":
     case "invalid_organization_id":
     case "tenant_context_required":
     case "organization_mismatch":
@@ -247,5 +251,7 @@ export function generateErrorResponseForDeleteSpace(error: DeleteSpaceError, con
       return new InternalServerErrorException(
         generateErrorPayload("UNKNOWN_ERROR", `${context}: an unexpected error occurred`)
       )
+    default:
+      return mapSharedContextualError(contextualErrorHandlers, error, context)
   }
 }

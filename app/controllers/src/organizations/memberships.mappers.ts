@@ -11,6 +11,19 @@ import * as E from "fp-ts/Either"
 import {pipe} from "fp-ts/function"
 import {getStringAsEnum} from "@utils"
 import {generateErrorPayload} from "../error"
+import {
+  ErrorHandler,
+  invalidDomainStateErrors,
+  mapSharedError,
+  membershipTransitionErrors,
+  paginationErrors
+} from "@controllers/shared/error-handlers"
+
+const errorHandlers = {
+  ...invalidDomainStateErrors,
+  ...membershipTransitionErrors,
+  ...paginationErrors
+} satisfies Record<string, ErrorHandler>
 
 export type MembershipControllerError =
   | MembershipManagementError
@@ -41,50 +54,8 @@ export function mapMembership(user: User): Membership {
 
 export function generateErrorResponseForMembership(error: MembershipControllerError): HttpException {
   switch (error) {
-    case "user_invalid_membership_transition":
-      return new HttpException(
-        generateErrorPayload(error.toUpperCase(), "Invalid membership transition"),
-        HttpStatus.CONFLICT
-      )
-    case "user_invalid_uuid":
-    case "user_invalid_organization_id":
-    case "user_invalid_account_id":
-    case "user_display_name_empty":
-    case "user_display_name_too_long":
-    case "user_org_role_invalid":
-    case "user_status_invalid":
-    case "user_update_before_create":
-    case "user_role_assignments_invalid_format":
-    case "user_duplicate_roles":
-    case "user_role_organization_mismatch":
-    case "user_membership_roles_invalid":
-    case "role_invalid_uuid":
-    case "role_name_empty":
-    case "role_name_too_long":
-    case "role_name_invalid_characters":
-    case "role_permissions_empty":
-    case "role_permission_invalid":
-    case "role_invalid_scope":
-    case "role_resource_id_invalid":
-    case "role_resource_required_for_scope":
-    case "role_resource_not_allowed_for_scope":
-    case "role_assignments_empty":
-    case "role_assignments_exceed_maximum":
-    case "role_total_roles_exceed_maximum":
-    case "role_unknown_role_name":
-    case "role_scope_incompatible_with_template":
-    case "role_entity_type_role_restriction":
-    case "role_invalid_structure":
-      return new HttpException(
-        generateErrorPayload(error.toUpperCase(), "Invalid domain state"),
-        HttpStatus.INTERNAL_SERVER_ERROR
-      )
-
     case "invalid_page":
     case "invalid_limit":
-    case "invalid_search":
-    case "invalid_page_number":
-    case "invalid_limit_number":
       return new HttpException(
         generateErrorPayload("INVALID_PAGINATION", "Invalid page or limit"),
         HttpStatus.BAD_REQUEST
@@ -189,5 +160,7 @@ export function generateErrorResponseForMembership(error: MembershipControllerEr
         generateErrorPayload("STORAGE_UNAVAILABLE", "Membership operation is unavailable"),
         HttpStatus.SERVICE_UNAVAILABLE
       )
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }

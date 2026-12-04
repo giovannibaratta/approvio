@@ -3,6 +3,7 @@ import {HttpException, BadRequestException, ForbiddenException, InternalServerEr
 import {generateErrorPayload} from "@controllers/error"
 import {ResourceResolveResponse as ApiResourceResolveResponse, validateResourceResolveRequest} from "@approvio/api"
 import {ExtractLeftFromFn, ExtractLeftFromMethod} from "@utils"
+import {mapSharedContextualError, unknownErrors} from "@controllers/shared/error-handlers"
 
 export function mapToResourceResolveResponse(serviceResponse: ResourceResolveResponse): ApiResourceResolveResponse {
   return {
@@ -35,8 +36,6 @@ export function generateErrorResponseForResolveResources(error: ResolveErorr, co
         generateErrorPayload("UNKNOWN_ERROR", `${context}: Internal data inconsistency`)
       )
     case "conflicting_isolation_level":
-    case "retry_exhausted":
-    case "storage_unavailable":
     case "concurrency_error":
     case "unknown_error":
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", `${context}: unknown error`))
@@ -53,5 +52,7 @@ export function generateErrorResponseForResolveResources(error: ResolveErorr, co
       return new BadRequestException(generateErrorPayload(errorCode, `${context}: Invalid request: ${error}`))
     case "requestor_not_authorized":
       return new ForbiddenException(generateErrorPayload(errorCode, `${context}: not authorized`))
+    default:
+      return mapSharedContextualError(unknownErrors, error, context)
   }
 }

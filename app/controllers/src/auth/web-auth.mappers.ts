@@ -5,16 +5,33 @@ import {
   ConflictException,
   ForbiddenException,
   HttpException,
-  HttpStatus,
   InternalServerErrorException,
   Logger,
-  NotFoundException,
   PreconditionFailedException,
   UnauthorizedException
 } from "@nestjs/common"
 import {generateErrorPayload} from "../error"
 import {WebCallbackRequestValidationError} from "./web-auth.validators"
 import {WebOrganizationSwitchValidationError} from "@approvio/api"
+import {
+  ErrorHandler,
+  accountNotFoundErrors,
+  inactiveSessionErrors,
+  mapSharedError,
+  missingOrganizationErrors,
+  organizationAccessErrors,
+  organizationNotFoundErrors,
+  organizationSuspendedErrors
+} from "@controllers/shared/error-handlers"
+
+const errorHandlers = {
+  ...accountNotFoundErrors,
+  ...inactiveSessionErrors,
+  ...missingOrganizationErrors,
+  ...organizationAccessErrors,
+  ...organizationNotFoundErrors,
+  ...organizationSuspendedErrors
+} satisfies Record<string, ErrorHandler>
 
 export type WebCallbackError = AuthError | RefreshTokenCreateError | WebCallbackRequestValidationError
 
@@ -26,24 +43,12 @@ export type WebOrganizationSwitchError =
 
 export function generateErrorResponseForWebSessionContext(error: WebSessionContextError): HttpException {
   switch (error) {
-    case "session_not_found":
-    case "invalid_credential":
-      return new UnauthorizedException(generateErrorPayload("INVALID_SESSION", "Session is no longer active"))
     case "organization_context_changed":
       return new ConflictException(generateErrorPayload("ORGANIZATION_CONTEXT_CHANGED", "Organization context changed"))
     case "invalid_organization_id":
       return new BadRequestException(generateErrorPayload("INVALID_ORGANIZATION", "Invalid organization"))
     case "organization_mismatch":
-    case "permission_denied":
       return new ForbiddenException(generateErrorPayload("PERMISSION_DENIED", "Organization access denied"))
-    case "organization_not_found":
-    case "organization_deleting":
-      return new NotFoundException(generateErrorPayload("RESOURCE_NOT_FOUND", "Organization not found"))
-    case "organization_suspended":
-      return new HttpException(
-        generateErrorPayload("ORGANIZATION_SUSPENDED", "Organization is suspended"),
-        HttpStatus.LOCKED
-      )
     case "step_up_required":
     case "step_up_invalid":
     case "step_up_consumed":
@@ -54,13 +59,14 @@ export function generateErrorResponseForWebSessionContext(error: WebSessionConte
     case "repository_dependency_error":
       Logger.error(`Web session context failed: ${error}`, "WebAuthController")
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Failed to read session"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
 export function generateErrorResponseForWebOrganizationSwitch(error: WebOrganizationSwitchError): HttpException {
   switch (error) {
     case "malformed_object":
-    case "missing_organization_id":
     case "missing_expected_context_version":
     case "invalid_expected_context_version":
     case "invalid_organization_id":
@@ -71,23 +77,8 @@ export function generateErrorResponseForWebOrganizationSwitch(error: WebOrganiza
       return new PreconditionFailedException(
         generateErrorPayload("INVALID_ETAG", "If-Match must be a current session tag")
       )
-    case "permission_denied":
     case "organization_mismatch":
-    case "resource_not_found":
       return new ForbiddenException(generateErrorPayload("PERMISSION_DENIED", "Organization access denied"))
-    case "session_not_found":
-    case "invalid_credential":
-      return new UnauthorizedException(generateErrorPayload("INVALID_SESSION", "Session is no longer active"))
-    case "account_not_found":
-      return new UnauthorizedException(generateErrorPayload("ACCOUNT_NOT_FOUND", "Account not found"))
-    case "organization_not_found":
-    case "organization_deleting":
-      return new NotFoundException(generateErrorPayload("RESOURCE_NOT_FOUND", "Organization not found"))
-    case "organization_suspended":
-      return new HttpException(
-        generateErrorPayload("ORGANIZATION_SUSPENDED", "Organization is suspended"),
-        HttpStatus.LOCKED
-      )
     case "step_up_required":
     case "step_up_invalid":
     case "step_up_consumed":
@@ -148,6 +139,8 @@ export function generateErrorResponseForWebOrganizationSwitch(error: WebOrganiza
     case "storage_unavailable":
       Logger.error(`Web organization switch failed: ${error}`, "WebAuthController")
       return new InternalServerErrorException(generateErrorPayload("UNKNOWN_ERROR", "Organization switch failed"))
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 

@@ -8,6 +8,19 @@ import {OrganizationSummary, User} from "@domain"
 import {HttpException, HttpStatus, Logger} from "@nestjs/common"
 import {OrganizationCreateError, OrganizationListError} from "@services"
 import {generateErrorPayload} from "../error"
+import {
+  ErrorHandler,
+  invalidDomainStateErrors,
+  mapSharedError,
+  organizationSuspendedErrors,
+  paginationErrors
+} from "@controllers/shared/error-handlers"
+
+const errorHandlers = {
+  ...invalidDomainStateErrors,
+  ...organizationSuspendedErrors,
+  ...paginationErrors
+} satisfies Record<string, ErrorHandler>
 
 export type ListAccountOrganizationsError = OrganizationListError | ListParamsValidationError
 export type CreateOrganizationError = OrganizationCreateError | OrganizationModelValidationError
@@ -53,9 +66,6 @@ export function generateErrorResponseForListAccountOrganizations(error: ListAcco
     case "malformed_object":
     case "invalid_page":
     case "invalid_limit":
-    case "invalid_search":
-    case "invalid_page_number":
-    case "invalid_limit_number":
       return new HttpException(
         generateErrorPayload("INVALID_PAGINATION", "Invalid page or limit"),
         HttpStatus.BAD_REQUEST
@@ -87,40 +97,13 @@ export function generateErrorResponseForListAccountOrganizations(error: ListAcco
         generateErrorPayload("UNKNOWN_ERROR", "Internal server error"),
         HttpStatus.INTERNAL_SERVER_ERROR
       )
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
 
 export function generateErrorResponseForCreateOrganization(error: CreateOrganizationError): HttpException {
   switch (error) {
-    case "user_invalid_organization_id":
-    case "user_invalid_uuid":
-    case "user_invalid_account_id":
-    case "user_display_name_empty":
-    case "user_display_name_too_long":
-    case "user_org_role_invalid":
-    case "user_status_invalid":
-    case "user_update_before_create":
-    case "user_role_assignments_invalid_format":
-    case "user_duplicate_roles":
-    case "user_role_organization_mismatch":
-    case "user_membership_roles_invalid":
-    case "role_invalid_uuid":
-    case "role_name_empty":
-    case "role_name_too_long":
-    case "role_name_invalid_characters":
-    case "role_permissions_empty":
-    case "role_permission_invalid":
-    case "role_invalid_scope":
-    case "role_resource_id_invalid":
-    case "role_resource_required_for_scope":
-    case "role_resource_not_allowed_for_scope":
-    case "role_assignments_empty":
-    case "role_assignments_exceed_maximum":
-    case "role_total_roles_exceed_maximum":
-    case "role_unknown_role_name":
-    case "role_scope_incompatible_with_template":
-    case "role_entity_type_role_restriction":
-    case "role_invalid_structure":
     case "audit_log_organization_mismatch":
     case "audit_log_malformed_object":
     case "audit_log_invalid_audit_type":
@@ -191,11 +174,6 @@ export function generateErrorResponseForCreateOrganization(error: CreateOrganiza
         generateErrorPayload("RESOURCE_NOT_FOUND", "Organization not found"),
         HttpStatus.NOT_FOUND
       )
-    case "organization_suspended":
-      return new HttpException(
-        generateErrorPayload("ORGANIZATION_SUSPENDED", "Organization is suspended"),
-        HttpStatus.LOCKED
-      )
     case "step_up_required":
     case "step_up_invalid":
     case "step_up_consumed":
@@ -225,5 +203,7 @@ export function generateErrorResponseForCreateOrganization(error: CreateOrganiza
         generateErrorPayload("UNKNOWN_ERROR", "Internal server error"),
         HttpStatus.INTERNAL_SERVER_ERROR
       )
+    default:
+      return mapSharedError(errorHandlers, error)
   }
 }
