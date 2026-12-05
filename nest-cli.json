@@ -4,10 +4,11 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "builder": {
-      "type": "webpack"
-    },
-    "webpack": true,
-    "webpackConfigPath": "./webpack.config.js"
+      "type": "webpack",
+      "options": {
+        "configPath": "./webpack.config.js"
+      }
+    }
   },
   "projects": {
     "backend": {

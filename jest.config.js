@@ -35,8 +35,7 @@ const testSettings = {
     "!build/**"
   ],
   modulePathIgnorePatterns: ["<rootDir>/build/"],
-  setupFilesAfterEnv: ["<rootDir>/app/utils/src/matchers.ts"],
-  transformIgnorePatterns: ["node_modules/(?!(openid-client|oauth4webapi|jose|uuid)/)"]
+  setupFilesAfterEnv: ["<rootDir>/app/utils/src/matchers.ts"]
 }
 
 module.exports = {

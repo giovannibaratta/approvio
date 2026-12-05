@@ -8,7 +8,7 @@ import {WorkflowActionSlackProcessor} from "../../src/processor/workflow-action-
 import {WorkflowRecalculationProcessor} from "../../src/processor/workflow-recalculation.processor"
 import {WorkflowExpirationSweepProcessor} from "../../src/processor/workflow-expiration-sweep.processor"
 import {Process} from "@nestjs/bull"
-import {Injectable} from "@nestjs/common/interfaces"
+import type {Type} from "@nestjs/common"
 import {SilentLogger} from "@test/logger-helpers"
 import {TaskCreationFactory} from "@services/task"
 import {TenantEvent} from "@domain"
@@ -73,7 +73,7 @@ class MockProcessor {
  *
  * const module = await moduleBuilder.compile()
  */
-export function setupWorkerTestModule(processorsToKeep: Array<Injectable> = []): TestingModuleBuilder {
+export function setupWorkerTestModule(processorsToKeep: ReadonlyArray<Type<unknown>> = []): TestingModuleBuilder {
   const builder = Test.createTestingModule({
     imports: [WorkerModule]
   }).setLogger(new SilentLogger())
