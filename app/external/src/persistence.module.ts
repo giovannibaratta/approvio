@@ -1,3 +1,5 @@
+import {OPERATOR_BOOTSTRAP_REPOSITORY_TOKEN} from "@services/operator-bootstrap/interfaces"
+import {OperatorBootstrapDbRepository} from "./database/operator-bootstrap.repository"
 import {UnsupportedWorkerDatabaseCore} from "./database/unsupported-worker-database-core"
 import {WORKER_DATABASE_CORE_TOKEN} from "./database/worker-database-core.token"
 import {WorkerOrganizationStatusDbRepository} from "./database/worker-organization-status.repository"
@@ -31,6 +33,7 @@ import {
   IdentityDatabaseClient,
   QuotaDbRepository,
   PrismaTransactionManager,
+  PrismaPlatformTransactionManager,
   SessionDatabaseClient,
   SchedulerDatabaseClient,
   WorkerDatabaseClient,
@@ -82,6 +85,7 @@ import {
   GROUP_REPOSITORY_TOKEN,
   TRANSACTION_MANAGER_TOKEN,
   WORKER_TRANSACTION_MANAGER_TOKEN,
+  PLATFORM_TRANSACTION_MANAGER_TOKEN,
   QUOTA_REPOSITORY_TOKEN,
   SPACE_REPOSITORY_TOKEN,
   USER_REPOSITORY_TOKEN,
@@ -253,6 +257,11 @@ const transactionManager = {
   useClass: PrismaTransactionManager
 }
 
+const platformTransactionManager = {
+  provide: PLATFORM_TRANSACTION_MANAGER_TOKEN,
+  useClass: PrismaPlatformTransactionManager
+}
+
 const auditLogRepository = {
   provide: AUDIT_LOG_REPOSITORY_TOKEN,
   useClass: PostgresAuditLogRepository
@@ -311,6 +320,7 @@ const organizationStatusRepository = {
 }
 
 const repositories = [
+  {provide: OPERATOR_BOOTSTRAP_REPOSITORY_TOKEN, useClass: OperatorBootstrapDbRepository},
   auditLogRepository,
   agentRepository,
   agentChallengeRepository,
@@ -340,6 +350,7 @@ const repositories = [
   dpopTokenRepository,
   transactionManager,
   workerTransactionManager,
+  platformTransactionManager,
   organizationStatusRepository,
   redisQuotaAdmissionClient,
   usageEventRepository,
@@ -388,7 +399,7 @@ const tenantDatabaseClients = [
 @Module({
   imports: [ConfigModule, QueueModule, KmsModule],
   providers: [DatabaseClient, ...tenantDatabaseClients, ...repositories, queueProvider, RedisClient],
-  exports: [...repositories, queueProvider, transactionManager]
+  exports: [...repositories, queueProvider, transactionManager, platformTransactionManager]
 })
 export class PersistenceModule {
   // Nest identifies dynamic modules by reference; repeated imports must share one definition per runtime.

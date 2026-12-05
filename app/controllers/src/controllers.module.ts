@@ -10,6 +10,7 @@ import {WorkflowTemplatesController} from "./workflow-templates"
 import {AuthController, WebAuthController, CliAuthController, AuthProvidersController} from "./auth"
 import {RolesController} from "./roles"
 import {HealthController} from "./internal/health"
+import {OperatorBootstrapController} from "./internal/operator-bootstrap.controller"
 import {PingController} from "./ping"
 import {QuotasController} from "./quotas"
 import {AuditLogsController} from "./audit-logs"
@@ -24,7 +25,7 @@ import {
 import {ConfigModule} from "@external/config.module"
 
 // TODO(long-term): Register WorkflowTemplateInternalController once worker authentication can authorize cancellation.
-const internalControllers = [HealthController]
+const internalControllers = [HealthController, OperatorBootstrapController]
 
 @Module({
   imports: [ServiceModule.register({runtime: "api"}), AuthModule, ConfigModule],

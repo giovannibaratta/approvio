@@ -25,7 +25,7 @@ export type WorkerTransaction = Pick<
   readonly organization: Pick<Prisma.TransactionClient["organization"], "findUnique">
 }
 
-type SecurityTransaction = Pick<Prisma.TransactionClient, "platformSecurityEvent">
+type SecurityTransaction = Pick<Prisma.TransactionClient, "platformSecurityEvent" | "platformSsoProvider">
 
 function identityTransaction(tx: Prisma.TransactionClient): IdentityTransaction {
   return {
@@ -62,7 +62,7 @@ function workerTransaction(tx: Prisma.TransactionClient): WorkerTransaction {
 }
 
 function securityTransaction(tx: Prisma.TransactionClient): SecurityTransaction {
-  return {platformSecurityEvent: tx.platformSecurityEvent}
+  return {platformSecurityEvent: tx.platformSecurityEvent, platformSsoProvider: tx.platformSsoProvider}
 }
 
 /** Organization-independent capabilities project a restricted API over the shared client. */
@@ -85,8 +85,11 @@ abstract class GlobalCapabilityDatabaseClient<TTransaction> implements OnModuleI
     return this.database.onModuleDestroy()
   }
 
-  transactional<T>(computation: (cx: TTransaction) => Promise<T>): Promise<T> {
-    return this.database.transactional({type: "global"}, tx => computation(this.createTransaction(tx)))
+  transactional<T>(
+    computation: (cx: TTransaction) => Promise<T>,
+    options?: {isolationLevel?: Prisma.TransactionIsolationLevel}
+  ): Promise<T> {
+    return this.database.transactional({type: "global"}, tx => computation(this.createTransaction(tx)), options)
   }
 }
 

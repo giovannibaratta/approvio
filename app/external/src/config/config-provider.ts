@@ -37,6 +37,7 @@ const HOSTNAME_REGEX = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[
 
 @Injectable()
 export class ConfigProvider implements ConfigProviderInterface {
+  readonly operatorBootstrapSecret = process.env.PLATFORM_BOOTSTRAP_SECRET
   readonly isPrivilegeMode: boolean
   readonly databaseConfig: DatabaseConfig
   readonly emailProviderConfig: Option<EmailProviderConfig>
