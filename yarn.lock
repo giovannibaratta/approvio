@@ -155,7 +155,6 @@ __metadata:
     "@types/jsonwebtoken": "npm:9.0.10"
     "@types/k6": "npm:^2.4.1"
     "@types/node": "npm:24.19.4"
-    "@types/nodemailer": "npm:8.0.2"
     "@types/passport-jwt": "npm:4.0.2"
     "@types/supertest": "npm:7.2.1"
     "@typescript-eslint/eslint-plugin": "npm:8.74.0"
@@ -184,7 +183,7 @@ __metadata:
     license-checker-rseidelsohn: "npm:^5.0.1"
     mailpit-api: "npm:^2.3.0"
     node-loader: "npm:2.1.0"
-    nodemailer: "npm:8.0.11"
+    nodemailer: "npm:10.6.3"
     openid-client: "npm:6.9.1"
     passport: "npm:0.7.0"
     passport-jwt: "npm:4.0.1"
@@ -4295,15 +4294,6 @@ __metadata:
   dependencies:
     undici-types: "npm:>=7.24.0 <7.24.7"
   checksum: 10/90981db59db96ea77cddcbd044de244e17f5c063e32ee303d396ae0af48c8e69a4004711b337f611ad9f47937b59fa5efe3130c94a7d9d3f58b5193f4889b66f
-  languageName: node
-  linkType: hard
-
-"@types/nodemailer@npm:8.0.2":
-  version: 8.0.2
-  resolution: "@types/nodemailer@npm:8.0.2"
-  dependencies:
-    "@types/node": "npm:*"
-  checksum: 10/e9a5df9af188d4f64666fc4fcff62159bbfcd050b7ec7ed539bf6acf9bdd180571bcd5fc19dce5b31b71cde9ff5ae82a2c68533651ddca56b3fbe5bd67668c9f
   languageName: node
   linkType: hard
 
@@ -10326,10 +10316,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:8.0.11":
-  version: 8.0.11
-  resolution: "nodemailer@npm:8.0.11"
-  checksum: 10/81f74337c99d5af0ced47558d7e0bf629b5f4c4f5403fd7e515430b3ce982fdf72ab09a18040822090c640e3707d7e32172de66265e5f04097150d1c07b4b567
+"nodemailer@npm:10.6.3":
+  version: 10.6.3
+  resolution: "nodemailer@npm:10.6.3"
+  checksum: 10/a44c44fc4ddf60ae547e39e16e401764cb88d4d6f4b8ff577b1752902c9da889ba3a44051012dead15e3ec652dadc8b08410c9779d2b9160875638cae06e5df3
   languageName: node
   linkType: hard
 

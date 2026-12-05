@@ -103,7 +103,9 @@ describe("NodemailerEmailProvider", () => {
     const mockError = new Error("Connection refused")
     Object.assign(mockError, {code: "ECONNREFUSED"})
 
-    const sendMailSpy = jest.spyOn(emailProvider["transporter"]!, "sendMail").mockRejectedValue(mockError)
+    const sendMailSpy = jest
+      .spyOn(emailProvider["transporter"]!, "sendMail")
+      .mockImplementation(() => Promise.reject(mockError))
 
     const email: Email = {
       to: "recipient@localhost.com",
@@ -125,7 +127,9 @@ describe("NodemailerEmailProvider", () => {
     const mockError = new Error("Mailbox not found")
     Object.assign(mockError, {responseCode: 550})
 
-    const sendMailSpy = jest.spyOn(emailProvider["transporter"]!, "sendMail").mockRejectedValue(mockError)
+    const sendMailSpy = jest
+      .spyOn(emailProvider["transporter"]!, "sendMail")
+      .mockImplementation(() => Promise.reject(mockError))
 
     const email: Email = {
       to: "recipient@localhost.com",
