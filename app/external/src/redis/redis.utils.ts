@@ -2,6 +2,8 @@ import {Logger} from "@nestjs/common"
 import Redis, {RedisOptions} from "ioredis"
 import {RedisConfig} from "../config/interfaces"
 
+type LegacyRedisOptions = RedisOptions & {replyMapping?: "legacy"}
+
 /**
  * Converts a RedisConfig object to ioredis RedisOptions.
  *
@@ -9,8 +11,8 @@ import {RedisConfig} from "../config/interfaces"
  * @param overrides - Optional overrides for the Redis options.
  * @returns Valid RedisOptions for ioredis.
  */
-export function toRedisOptions(config: RedisConfig, overrides: RedisOptions = {}): RedisOptions {
-  const baseOptions: RedisOptions =
+export function toRedisOptions(config: RedisConfig, overrides: LegacyRedisOptions = {}): LegacyRedisOptions {
+  const baseOptions: LegacyRedisOptions =
     config.connection.type === "sentinel"
       ? {
           sentinels: config.connection.sentinels,
