@@ -31,7 +31,7 @@
     "start:worker": "dotenv -e .env.local -- nest start worker",
     "start:worker:dev": "dotenv -e .env.local -- nest start worker --watch --debug",
     "test:setup": "yarn deps:start:test && yarn db:provision-local-test-logins && yarn prisma:generate && yarn liquibase:update:test",
-    "test:jest": "dotenv -e .env.test -- node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:jest": "dotenv -e .env.test -- sh -c 'exec node --experimental-vm-modules \"$(yarn bin jest)\" \"$@\"' --",
     "test": "yarn test:setup && yarn test:tenant-isolation:prepared && yarn test:jest",
     "test:all": "yarn test:setup && yarn test:tenant-isolation:prepared && yarn test:jest app/**/*.test.ts",
     "test:tenant-isolation": "yarn test:setup && yarn test:tenant-isolation:prepared",
