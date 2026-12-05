@@ -4,7 +4,7 @@
   "author": "Giovanni Baratta",
   "license": "PolyForm Noncommercial License 1.0.0",
   "engines": {
-    "node": "22"
+    "node": "24"
   },
   "scripts": {
     "start:backend": "dotenv -e .env.local -- nest start backend",
@@ -96,7 +96,7 @@
     "@types/jest": "30.0.0",
     "@types/jsonwebtoken": "9.0.10",
     "@types/k6": "^2.4.1",
-    "@types/node": "22.20.7",
+    "@types/node": "24.19.4",
     "@types/nodemailer": "8.0.2",
     "@types/passport-jwt": "4.0.2",
     "@types/supertest": "7.2.1",
