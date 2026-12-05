@@ -22,12 +22,14 @@ import {
 } from "./organizations"
 
 import {ConfigModule} from "@external/config.module"
+import {ThirdPartyModule} from "@external/third-party.module"
+import {SsoProvidersController} from "./internal/sso-providers.controller"
 
 // TODO(long-term): Register WorkflowTemplateInternalController once worker authentication can authorize cancellation.
-const internalControllers = [HealthController]
+const internalControllers = [HealthController, SsoProvidersController]
 
 @Module({
-  imports: [ServiceModule.register({runtime: "api"}), AuthModule, ConfigModule],
+  imports: [ServiceModule.register({runtime: "api"}), AuthModule, ConfigModule, ThirdPartyModule],
   controllers: [
     AgentsController,
     GroupsController,

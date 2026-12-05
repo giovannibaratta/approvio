@@ -66,3 +66,5 @@ docs/ADR/reviews/experiments/tenancy-compatibility.cjs
 .codex/*
 .repowise
 .mcp.json
+# Local development SSO provider configuration
+.approvio-sso-providers.json*

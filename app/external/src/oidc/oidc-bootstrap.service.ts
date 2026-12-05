@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto"
 import {Injectable, Logger, OnApplicationBootstrap} from "@nestjs/common"
 import {TaskEither} from "fp-ts/TaskEither"
 import * as TE from "fp-ts/TaskEither"
@@ -6,8 +7,26 @@ import {OidcError} from "@services/auth/interfaces"
 import {ConfigProvider} from "../config/config-provider"
 import {OidcProviderConfig} from "../config/interfaces"
 import {OidcServerMetadata} from "./oidc-types"
-import {Either, isLeft} from "fp-ts/Either"
+import {Either} from "fp-ts/Either"
 import * as E from "fp-ts/Either"
+import {
+  developmentSsoAdminEnabled,
+  SsoProviderCreate,
+  SsoProviderMutation,
+  SsoProviderRegistry
+} from "./sso-provider-registry"
+
+type SsoProviderChangeError =
+  "provider_exists" | "provider_not_found" | "oidc_discovery_failed" | "registry_unavailable"
+
+export interface SsoProviderSummary {
+  readonly id: string
+  readonly displayName: string
+  readonly issuerUrl: string
+  readonly redirectUri: string
+  readonly clientId: string
+  readonly enabled: boolean
+}
 
 @Injectable()
 export class OidcBootstrapService implements OnApplicationBootstrap {
@@ -15,38 +34,148 @@ export class OidcBootstrapService implements OnApplicationBootstrap {
   private rawConfigurations = new Map<string, client.Configuration>()
   private validatedConfigurations = new Map<string, OidcServerMetadata>()
 
+  private readonly registry = new SsoProviderRegistry()
+  private readonly disabled = new Set<string>()
+  private readonly configured = new Map<string, OidcProviderConfig>()
+  private pendingChange = Promise.resolve()
+  private registryLoaded = false
+
   constructor(private readonly configProvider: ConfigProvider) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    this.logger.log("Initializing OIDC configurations during bootstrap...")
-
-    const providers = this.configProvider.oidcProviders
-
-    const discoveryPromises = Array.from(providers.entries()).map(async ([providerId, oidcConfig]) => {
-      const configurationResult = await this.createConfiguration(oidcConfig)()
-
-      if (isLeft(configurationResult)) {
-        const error = configurationResult.left
-        this.logger.error(`OIDC configuration initialization failed during bootstrap for provider ${providerId}`, {
-          error
-        })
-        throw new Error(
-          `Failed to initialize OIDC provider discovery for ${providerId}: ${error}. ` +
-            "Application startup aborted. Please check OIDC configuration and provider availability."
-        )
+    for (const id of this.configured.keys()) if (!this.disabled.has(id)) this.configured.delete(id)
+    this.rawConfigurations.clear()
+    this.validatedConfigurations.clear()
+    for (const [id, config] of this.configProvider.oidcProviders) this.configured.set(id, config)
+    if (developmentSsoAdminEnabled() && !this.registryLoaded) {
+      for (const mutation of await this.registry.load()) {
+        const proposed = this.propose(mutation)
+        if (E.isLeft(proposed))
+          throw new Error(`SSO provider registry conflicts with deployment configuration: ${proposed.left}`)
+        this.configured.set(proposed.right.id, proposed.right.config)
+        if (mutation.action === "disable") this.disabled.add(proposed.right.id)
       }
+      this.registryLoaded = true
+    }
 
-      this.rawConfigurations.set(providerId, configurationResult.right)
+    await Promise.all(
+      [...this.configured].map(async ([id, config]) => {
+        if (this.disabled.has(id)) {
+          this.configProvider.oidcProviders.delete(id)
+          return
+        }
+        const prepared = await this.prepare(config)
+        if (E.isLeft(prepared))
+          throw new Error(`Failed to initialize OIDC provider discovery for ${id}: ${prepared.left}`)
+        this.activate(id, config, prepared.right)
+      })
+    )
+  }
 
-      const validatedConfiguration = this.validateAndTransformConfiguration(configurationResult.right)
-      this.validatedConfigurations.set(providerId, validatedConfiguration)
+  listSsoProviders(page: number, limit: number) {
+    const ids = [...this.configured.keys()].sort()
+    return {
+      items: ids.slice((page - 1) * limit, page * limit).map(id => {
+        const config = this.configured.get(id)
+        if (!config) throw new Error("SSO provider registry is inconsistent")
+        return this.summarize(id, config)
+      }),
+      total: ids.length,
+      page,
+      limit
+    }
+  }
 
-      this.logger.log(`OIDC configuration validated successfully during bootstrap for provider ${providerId}`)
-      this.logger.log(`OIDC issuer for ${providerId}: ${validatedConfiguration.issuer}`)
+  createSsoProvider(provider: SsoProviderCreate): Promise<Either<SsoProviderChangeError, SsoProviderSummary>> {
+    return this.changeSsoProvider({action: "create", provider: {...provider, id: randomUUID()}})
+  }
+
+  changeSsoProvider(mutation: SsoProviderMutation): Promise<Either<SsoProviderChangeError, SsoProviderSummary>> {
+    const result = this.pendingChange.then(() => this.applyChange(mutation))
+    this.pendingChange = result.then(
+      () => undefined,
+      () => undefined
+    )
+    return result
+  }
+
+  private propose(
+    mutation: SsoProviderMutation
+  ): Either<"provider_exists" | "provider_not_found", {id: string; config: OidcProviderConfig}> {
+    if (mutation.action === "create") {
+      const {id, ...provider} = mutation.provider
+      if (this.configured.has(id)) return E.left("provider_exists")
+      return E.right({id, config: {...provider, provider: "custom"}})
+    }
+    const config = this.configured.get(mutation.id)
+    if (!config) return E.left("provider_not_found")
+    return E.right({
+      id: mutation.id,
+      config: mutation.action === "update" ? {...config, ...mutation.patch} : config
     })
+  }
 
-    await Promise.all(discoveryPromises)
-    this.logger.log("All OIDC configurations initialized successfully.")
+  private async applyChange(
+    mutation: SsoProviderMutation
+  ): Promise<Either<SsoProviderChangeError, SsoProviderSummary>> {
+    const proposed = this.propose(mutation)
+    if (E.isLeft(proposed)) return proposed
+    const {id, config} = proposed.right
+    if (
+      (mutation.action === "disable" && this.disabled.has(id)) ||
+      (mutation.action === "enable" && !this.disabled.has(id))
+    )
+      return E.right(this.summarize(id, config))
+
+    const enabled = mutation.action === "enable" || (mutation.action !== "disable" && !this.disabled.has(id))
+    const prepared = enabled ? await this.prepare(config) : undefined
+    if (prepared && E.isLeft(prepared)) return prepared
+
+    try {
+      await this.registry.append(mutation)
+    } catch {
+      this.logger.error("Unable to persist the SSO provider registry")
+      return E.left("registry_unavailable")
+    }
+    this.configured.set(id, config)
+    if (mutation.action === "disable") {
+      this.disabled.add(id)
+      this.configProvider.oidcProviders.delete(id)
+      this.rawConfigurations.delete(id)
+      this.validatedConfigurations.delete(id)
+    }
+    if (mutation.action === "enable") this.disabled.delete(id)
+    if (prepared) this.activate(id, config, prepared.right)
+    return E.right(this.summarize(id, config))
+  }
+
+  private summarize(
+    id: string,
+    {displayName, issuerUrl, redirectUri, clientId}: OidcProviderConfig
+  ): SsoProviderSummary {
+    return {id, displayName, issuerUrl, redirectUri, clientId, enabled: !this.disabled.has(id)}
+  }
+
+  private async prepare(
+    config: OidcProviderConfig
+  ): Promise<Either<"oidc_discovery_failed", {raw: client.Configuration; metadata: OidcServerMetadata}>> {
+    try {
+      const result = await this.createConfiguration(config)()
+      if (E.isLeft(result)) return E.left("oidc_discovery_failed")
+      return E.right({raw: result.right, metadata: this.validateAndTransformConfiguration(result.right)})
+    } catch {
+      return E.left("oidc_discovery_failed")
+    }
+  }
+
+  private activate(
+    id: string,
+    config: OidcProviderConfig,
+    {raw, metadata}: {raw: client.Configuration; metadata: OidcServerMetadata}
+  ) {
+    this.configProvider.oidcProviders.set(id, config)
+    this.rawConfigurations.set(id, raw)
+    this.validatedConfigurations.set(id, metadata)
   }
 
   private createConfiguration(oidcConfig: OidcProviderConfig): TaskEither<OidcError, client.Configuration> {
@@ -86,7 +215,7 @@ export class OidcBootstrapService implements OnApplicationBootstrap {
         return config
       },
       error => {
-        this.logger.error(`OIDC initialization failed for ${oidcConfig.issuerUrl}`, error)
+        this.logger.error("OIDC initialization failed", error instanceof Error ? error.name : "non_error")
         if (error instanceof Error) {
           if (error.message.includes("Incomplete manual OIDC configuration")) throw error
 

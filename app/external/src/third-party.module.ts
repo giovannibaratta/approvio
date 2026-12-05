@@ -44,6 +44,6 @@ const providers = [emailProvider, oidcProvider, httpClientProvider, slackProvide
 @Module({
   imports: [ConfigModule],
   providers: [...providers, OidcBootstrapService],
-  exports: [...providers]
+  exports: [...providers, OidcBootstrapService]
 })
 export class ThirdPartyModule {}
