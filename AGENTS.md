@@ -81,7 +81,7 @@ A scalable approval management system built with NestJS and TypeScript.
 
 ## Agent Skills
 
-Always USE the following skills to assist with tasks:
+Use the skills relevant to the task. The list below maps each skill to its purpose.
 
 - **`codebase-queries`**: For understanding architecture, finding files, and layer responsibilities.
 - **`code-review`**: For coding standards, style guides, and layer-specific conventions and performing code reviews after completing the task.
