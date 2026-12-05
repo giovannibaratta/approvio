@@ -1233,20 +1233,20 @@ Apache License
 
 The following npm packages may be included in this product:
 
- - @prisma/adapter-pg@7.9.1
- - @prisma/client-runtime-utils@7.9.1
- - @prisma/client@7.9.1
- - @prisma/config@7.9.1
+ - @prisma/adapter-pg@7.10.1
+ - @prisma/client-runtime-utils@7.10.1
+ - @prisma/client@7.10.1
+ - @prisma/config@7.10.1
+ - @prisma/debug@7.10.1
  - @prisma/debug@7.2.0
- - @prisma/debug@7.9.1
- - @prisma/driver-adapter-utils@7.9.1
- - @prisma/engines-version@7.9.0-1.e922089b7d7502aff4249d5da3420f6fa55fc6ad
- - @prisma/engines@7.9.1
- - @prisma/fetch-engine@7.9.1
+ - @prisma/driver-adapter-utils@7.10.1
+ - @prisma/engines-version@8.1.0-1.d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
+ - @prisma/engines@7.10.1
+ - @prisma/fetch-engine@7.10.1
+ - @prisma/get-platform@7.10.1
  - @prisma/get-platform@7.2.0
- - @prisma/get-platform@7.9.1
  - @prisma/query-plan-executor@7.2.0
- - prisma@7.9.1
+ - prisma@7.10.1
 
 These packages each contain the following license:
 
@@ -1666,7 +1666,7 @@ Apache License
 
 The following npm package may be included in this product:
 
- - unleash-client@6.12.1
+ - unleash-client@6.12.2
 
 This package contains the following license:
 
@@ -3371,6 +3371,7 @@ The following npm packages may be included in this product:
  - @types/lodash@4.17.25
  - @types/lru-cache@5.1.1
  - @types/ms@2.1.0
+ - @types/node@22.20.7
  - @types/node@24.6.2
  - @types/pg@8.20.0
  - @types/react@19.2.18
@@ -3463,11 +3464,12 @@ SOFTWARE.
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - express@5.2.1
+ - express@5.3.0
 
-This package contains the following license:
+These packages each contain the following license:
 
 (The MIT License)
 
@@ -3508,37 +3510,6 @@ Copyright (c) 2010 Sencha Inc.
 Copyright (c) 2011 LearnBoost
 Copyright (c) 2011 TJ Holowaychuk
 Copyright (c) 2014-2016 Douglas Christopher Wilson
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
------------
-
-The following npm package may be included in this product:
-
- - seq-queue@0.0.5
-
-This package contains the following license:
-
-(The MIT License)
-
-Copyright (c) 2012 Netease, Inc. and other pomelo contributors
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -4011,8 +3982,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 The following npm packages may be included in this product:
 
  - body-parser@2.2.2
+ - body-parser@2.4.0
  - type-is@1.6.18
  - type-is@2.0.1
+ - type-is@2.1.0
 
 These packages each contain the following license:
 
@@ -4178,6 +4151,7 @@ The following npm packages may be included in this product:
 
  - etag@1.8.1
  - proxy-addr@2.0.7
+ - proxy-addr@2.0.8
 
 These packages each contain the following license:
 
@@ -4209,6 +4183,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 The following npm packages may be included in this product:
 
  - content-disposition@1.0.0
+ - content-disposition@2.0.1
  - forwarded@0.2.0
  - media-typer@1.1.0
  - vary@1.1.2
@@ -4330,11 +4305,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - content-type@1.0.5
+ - content-type@2.1.0
 
-This package contains the following license:
+These packages each contain the following license:
 
 (The MIT License)
 
@@ -4456,9 +4432,9 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - @nestjs/common@11.2.1
- - @nestjs/core@11.2.1
- - @nestjs/platform-express@11.2.1
+ - @nestjs/common@11.2.12
+ - @nestjs/core@11.2.12
+ - @nestjs/platform-express@11.2.12
 
 These packages each contain the following license:
 
@@ -4484,50 +4460,6 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
------------
-
-The following npm package may be included in this product:
-
- - typedarray@0.0.6
-
-This package contains the following license:
-
-/*
- Copyright (c) 2010, Linden Research, Inc.
- Copyright (c) 2012, Joshua Bell
-
- Permission is hereby granted, free of charge, to any person obtaining a copy
- of this software and associated documentation files (the "Software"), to deal
- in the Software without restriction, including without limitation the rights
- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- copies of the Software, and to permit persons to whom the Software is
- furnished to do so, subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in
- all copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- THE SOFTWARE.
- $/LicenseInfo$
- */
-
-// Original can be found at:
-//   https://bitbucket.org/lindenlab/llsd
-// Modifications by Joshua Bell inexorabletash@gmail.com
-//   https://github.com/inexorabletash/polyfill
-
-// ES3/ES5 implementation of the Krhonos Typed Array Specification
-//   Ref: http://www.khronos.org/registry/typedarray/specs/latest/
-//   Date: 2011-02-01
-//
-// Variations:
-//  * Allows typed_array.get/set() as alias for subscripts (typed_array[])
 
 -----------
 
@@ -4663,7 +4595,7 @@ software or this license, under any kind of legal claim._**
 
 The following npm package may be included in this product:
 
- - axios@1.19.0
+ - axios@1.22.0
 
 This package contains the following license:
 
@@ -4952,7 +4884,7 @@ version(s), and exceptions or additional permissions here}.”
 
 The following npm package may be included in this product:
 
- - rate-limiter-flexible@11.2.0
+ - rate-limiter-flexible@11.6.2
 
 This package contains the following license:
 
@@ -6484,11 +6416,12 @@ Apache-2.0
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - qs@6.15.2
+ - qs@6.17.1
 
-This package contains the following license:
+These packages each contain the following license:
 
 BSD 3-Clause License
 
@@ -6524,7 +6457,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The following npm package may be included in this product:
 
- - deepmerge-ts@7.1.5
+ - deepmerge-ts@8.0.2
 
 This package contains the following license:
 
@@ -6565,6 +6498,7 @@ The following npm packages may be included in this product:
  - iconv-lite@0.6.3
  - iconv-lite@0.7.0
  - iconv-lite@0.7.2
+ - iconv-lite@0.7.3
 
 These packages each contain the following license:
 
@@ -6591,11 +6525,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - ip-address@10.2.0
+ - ip-address@10.7.7
 
-This package contains the following license:
+These packages each contain the following license:
 
 Copyright (C) 2011 by Beau Gunderson
 
@@ -6771,12 +6706,11 @@ Felix Geisendörfer (felix@debuggable.com)
 
 -----------
 
-The following npm packages may be included in this product:
+The following npm package may be included in this product:
 
  - form-data@4.0.6
- - sqlstring@2.3.3
 
-These packages each contain the following license:
+This package contains the following license:
 
 Copyright (c) 2012 Felix Geisendörfer (felix@debuggable.com) and contributors
 
@@ -6933,7 +6867,7 @@ THE SOFTWARE.
 
 The following npm package may be included in this product:
 
- - multer@2.2.0
+ - multer@2.5.0
 
 This package contains the following license:
 
@@ -7079,7 +7013,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 The following npm package may be included in this product:
 
- - mysql2@3.15.3
+ - mysql2@3.24.4
 
 This package contains the following license:
 
@@ -7476,7 +7410,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm package may be included in this product:
 
- - follow-redirects@1.16.0
+ - follow-redirects@1.16.3
 
 This package contains the following license:
 
@@ -8147,11 +8081,12 @@ SOFTWARE.
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - object-inspect@1.13.4
+ - object-inspect@1.14.0
 
-This package contains the following license:
+These packages each contain the following license:
 
 MIT License
 
@@ -8247,36 +8182,6 @@ This package contains the following license:
 MIT License
 
 Copyright (c) 2016 Jordan Harband
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
------------
-
-The following npm package may be included in this product:
-
- - buffer-from@1.1.2
-
-This package contains the following license:
-
-MIT License
-
-Copyright (c) 2016, 2018 Linus Unnebäck
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -8704,6 +8609,7 @@ The following npm packages may be included in this product:
 
  - side-channel-weakmap@1.0.2
  - side-channel@1.1.0
+ - side-channel@1.1.1
 
 These packages each contain the following license:
 
@@ -9136,6 +9042,7 @@ The following npm packages may be included in this product:
  - es-errors@1.3.0
  - es-object-atoms@1.1.1
  - side-channel-list@1.0.0
+ - side-channel-list@1.0.1
  - side-channel-map@1.0.1
 
 These packages each contain the following license:
@@ -9164,11 +9071,12 @@ SOFTWARE.
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
  - lru.min@1.1.3
+ - lru.min@1.1.5
 
-This package contains the following license:
+These packages each contain the following license:
 
 MIT License
 
@@ -9263,6 +9171,36 @@ This package contains the following license:
 MIT License
 
 Copyright (c) 2026 Natural Intelligence
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-----------
+
+The following npm package may be included in this product:
+
+ - sql-escaper@1.10.3
+
+This package contains the following license:
+
+MIT License
+
+Copyright (c) 2026 Weslley Araújo, Andrey Sidorov, Douglas Wilson, and contributors.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9451,11 +9389,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 -----------
 
-The following npm package may be included in this product:
+The following npm packages may be included in this product:
 
+ - undici-types@6.21.0
  - undici-types@7.13.0
 
-This package contains the following license:
+These packages each contain the following license:
 
 MIT License
 
@@ -10796,43 +10735,9 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 The following npm package may be included in this product:
 
- - concat-stream@2.0.0
+ - proxy-from-env@1.1.0
 
 This package contains the following license:
-
-The MIT License
-
-Copyright (c) 2013 Max Ogden
-
-Permission is hereby granted, free of charge, 
-to any person obtaining a copy of this software and 
-associated documentation files (the "Software"), to 
-deal in the Software without restriction, including 
-without limitation the rights to use, copy, modify, 
-merge, publish, distribute, sublicense, and/or sell 
-copies of the Software, and to permit persons to whom 
-the Software is furnished to do so, 
-subject to the following conditions:
-
-The above copyright notice and this permission notice 
-shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES 
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR 
-ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
------------
-
-The following npm packages may be included in this product:
-
- - proxy-from-env@1.1.0
- - proxy-from-env@2.1.0
-
-These packages each contain the following license:
 
 The MIT License
 
@@ -10891,7 +10796,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 The following npm packages may be included in this product:
 
  - uuid@11.1.1
- - uuid@14.0.1
+ - uuid@14.0.3
  - uuid@8.3.2
 
 These packages each contain the following license:
@@ -11481,7 +11386,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - openid-client@6.8.5
+ - openid-client@6.9.1
 
 This package contains the following license:
 
@@ -11661,7 +11566,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - jose@6.2.9
+ - jose@6.2.19
 
 This package contains the following license:
 
@@ -11782,7 +11687,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - oauth4webapi@3.8.7
+ - oauth4webapi@3.8.9
 
 This package contains the following license:
 
