@@ -69,3 +69,5 @@ databaseChangeLog:
       file: v1/20261125210132-create-audit-logs-table.yaml
   - include:
       file: v1/20261125210133-create-workflow-expiration-schedules.yaml
+  - include:
+      file: v1/20261204194500-create-platform-sso-providers.yaml

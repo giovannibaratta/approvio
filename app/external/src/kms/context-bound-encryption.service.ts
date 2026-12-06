@@ -11,7 +11,14 @@ const CIPHERTEXT_PREFIX = "approvio:enc:v1:"
 const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
 // Authenticated context is the key-value metadata authenticated by the envelope encryption layer.
-type AuthenticatedContext = TenantAuthenticatedContext | PkceAuthenticatedContext
+type AuthenticatedContext = TenantAuthenticatedContext | PkceAuthenticatedContext | OperatorOidcAuthenticatedContext
+
+interface OperatorOidcAuthenticatedContext {
+  readonly scope: "platform_operator_oidc"
+  readonly issuer_digest: string
+  readonly field: "client_secret"
+  readonly format_version: "1"
+}
 
 interface TenantAuthenticatedContext {
   readonly scope: "tenant"
@@ -36,7 +43,7 @@ class ContextEncryptionAdapter {
 
   constructor(private readonly kmsProvider: KmsProvider) {}
 
-  encrypt(context: AuthenticatedContext, plaintext: string): TE.TaskEither<CryptoError, string> {
+  encrypt(context: AuthenticatedContext, plaintext: string): TE.TaskEither<"encryption_failed", string> {
     return async () => {
       try {
         const {result} = await this.client.encrypt(this.kmsProvider.getKeyring(), plaintext, {
@@ -148,6 +155,18 @@ export class PlatformEncryptionService implements PlatformEncryption {
 
   constructor(@Inject(KMS_PROVIDER_TOKEN) kmsProvider: KmsProvider) {
     this.adapter = new ContextEncryptionAdapter(kmsProvider)
+  }
+
+  encryptOperatorClientSecret(issuer: string, plaintext: string): TE.TaskEither<"encryption_failed", string> {
+    return this.adapter.encrypt(
+      {
+        scope: "platform_operator_oidc",
+        issuer_digest: createHash("sha256").update(issuer).digest("hex"),
+        field: "client_secret",
+        format_version: "1"
+      },
+      plaintext
+    )
   }
 
   encryptPkce(state: string, providerId: string, plaintext: string): TE.TaskEither<CryptoError, string> {

@@ -122,6 +122,7 @@ export interface DispatchConfig {
 }
 
 export interface ConfigProviderInterface {
+  operatorBootstrapSecret?: string
   /**
    * Indicates if the privilege mode (step-up authentication) is enabled.
    * When enabled, the system allows high-privilege token flows for sensitive operations.

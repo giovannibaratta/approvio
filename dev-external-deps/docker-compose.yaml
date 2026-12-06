@@ -1,6 +1,5 @@
 volumes:
   # Ephemeral volume used to store Mailpit self-signed TLS certificates
-  mailpit_certs_test:
   mailpit_certs_dev:
   # Ephemeral volumes to store Redis data
   redis_dev_data:
@@ -84,13 +83,17 @@ services:
       sh -c "
         # Ensure openssl is installed
         apk update && apk add openssl &&
-        # Generate the certificate
-        openssl req -x509 -newkey rsa:2048 -nodes -keyout /certs/key.pem -out /certs/cert.pem -days 365 -subj '/CN=localhost' &&
-        # Set correct permissions
-        chmod 644 /certs/key.pem /certs/cert.pem
+        # Generate the certificate once (PEM for clients, PFX for Kestrel); keep it stable
+        # across restarts so services that load it at startup stay in sync with the host copy
+        if [ ! -f /certs/cert.pem ]; then
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /certs/key.pem -out /certs/cert.pem -days 365 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' &&
+          openssl pkcs12 -export -out /certs/cert.pfx -inkey /certs/key.pem -in /certs/cert.pem -passout pass:approvio-test-cert &&
+          chmod 644 /certs/key.pem /certs/cert.pem /certs/cert.pfx
+        fi
       "
     volumes:
-      - mailpit_certs_test:/certs
+      # Bind mount so the test runner can trust the same certificate via NODE_EXTRA_CA_CERTS
+      - ./certs-test:/certs
 
   # Local smtp server used for integration tests
   mailpit-test:
@@ -106,7 +109,7 @@ services:
       - MP_SMTP_AUTH_ACCEPT_ANY=true
       - MP_SMTP_DISABLE_RDNS=true
     volumes:
-      - mailpit_certs_test:/certs
+      - ./certs-test:/certs:ro
     depends_on:
       cert-generator-test:
         condition: service_completed_successfully
@@ -210,16 +213,25 @@ services:
     # Force platform to avoid issues with arm64
     platform: linux/amd64
     healthcheck:
-      # Health checks doesn't seem to work as expected
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      # The service also listens on https://+:8443, so plain http requests are 307-redirected
+      # to https; probe the https health endpoint directly and skip verification of the
+      # self-signed test certificate.
+      test: ["CMD", "wget", "--spider", "-q", "--no-check-certificate", "https://localhost:8443/health"]
       interval: 2s
       timeout: 10s
       retries: 5
       start_period: 5s
     ports:
       - "4011:8080"
+      - "4012:8443" # HTTPS endpoint used by the operator bootstrap contract (issuer must be https)
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080;https://+:8443"
+      # Redirect http requests to the published host port (4012), not the container-internal
+      # 8443, so test clients following the redirect can reach the endpoint and trust its cert.
+      ASPNETCORE_HTTPS_PORT: "4012"
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/cert.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: approvio-test-cert
       SERVER_OPTIONS_INLINE: |
         {
           "AccessTokenJwtType": "JWT",
@@ -249,6 +261,11 @@ services:
         ]
       API_SCOPES_INLINE: |
         []
+    volumes:
+      - ./certs-test:/certs:ro
+    depends_on:
+      cert-generator-test:
+        condition: service_completed_successfully
 
   wiremock-test:
     profiles: [test]
