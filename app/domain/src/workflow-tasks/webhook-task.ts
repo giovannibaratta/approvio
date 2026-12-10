@@ -60,7 +60,7 @@ type WorkflowActionWebhookBaseTaskData = WorkflowActionTaskData & {
 export type WorkflowActionWebhookPendingTaskData = WorkflowActionWebhookBaseTaskData & WorkflowActionPendingTaskData
 
 type WorkflowActionWebhookCompletedTaskData = WorkflowActionWebhookBaseTaskData &
-  WorkflowActionCompletedTaskData & {response?: HttpResponse}
+  WorkflowActionCompletedTaskData & {response: HttpResponse}
 
 type WorkflowActionWebhookErrorTaskData = WorkflowActionWebhookBaseTaskData &
   WorkflowActionErrorTaskData & {
@@ -204,13 +204,15 @@ export class WorkflowActionWebhookTaskFactory {
       case TaskStatus.FAILED:
         validated = WorkflowActionWebhookTaskFactory.validateWorkflowActionWebhookError({
           ...baseWebhookTask,
-          status: TaskStatus.FAILED
+          status: TaskStatus.FAILED,
+          ...(hasOwnProperty(dataToBeValidated, "response") ? {response: dataToBeValidated.response} : {})
         })
         break
       case TaskStatus.SUCCEEDED:
         validated = WorkflowActionWebhookTaskFactory.validateWorkflowActionWebhookCompleted({
           ...baseWebhookTask,
-          status: TaskStatus.SUCCEEDED
+          status: TaskStatus.SUCCEEDED,
+          response: hasOwnProperty(dataToBeValidated, "response") ? dataToBeValidated.response : undefined
         })
         break
     }
@@ -223,9 +225,6 @@ export class WorkflowActionWebhookTaskFactory {
       status: TaskStatus.SUCCEEDED
     } & {[key: string]: unknown}
   ): Either<WorkflowActionWebhookTaskValidationError, WorkflowActionWebhookCompletedTaskData> {
-    if (!hasOwnProperty(dataToBeValidated, "response") || dataToBeValidated.response === undefined)
-      return right(dataToBeValidated)
-
     const responseValidation = validateResponse(dataToBeValidated.response)
     if (isLeft(responseValidation)) return responseValidation
 
