@@ -1,5 +1,6 @@
 import {Email, EMAIL_EXTERNAL_TOKEN} from "@services/email"
 import {MailpitClient} from "mailpit-api"
+import type {SendMailOptions} from "nodemailer"
 import {NodemailerEmailProvider} from "@external/email/email.provider"
 import {Test, TestingModule} from "@nestjs/testing"
 import {ThirdPartyModule} from "@external"
@@ -19,6 +20,7 @@ import {v7 as uuidv7} from "uuid"
 describe("NodemailerEmailProvider", () => {
   let mailpitEndpoint: string
   let emailProvider: NodemailerEmailProvider
+  let transporter: {sendMail(options: SendMailOptions): Promise<unknown>}
   let senderUniqueTestIdentifier: string
 
   beforeEach(async () => {
@@ -63,6 +65,9 @@ describe("NodemailerEmailProvider", () => {
     }
 
     emailProvider = module.get(EMAIL_EXTERNAL_TOKEN)
+    const configuredTransporter = emailProvider["transporter"]
+    if (!configuredTransporter) throw new Error("Email transporter is not configured.")
+    transporter = configuredTransporter
     await cleanMailpitEmailInbox(mailpitEndpoint, `from:"${senderUniqueTestIdentifier}"`)
   })
 
@@ -103,7 +108,7 @@ describe("NodemailerEmailProvider", () => {
     const mockError = new Error("Connection refused")
     Object.assign(mockError, {code: "ECONNREFUSED"})
 
-    const sendMailSpy = jest.spyOn(emailProvider["transporter"]!, "sendMail").mockRejectedValue(mockError)
+    const sendMailSpy = jest.spyOn(transporter, "sendMail").mockRejectedValue(mockError)
 
     const email: Email = {
       to: "recipient@localhost.com",
@@ -125,7 +130,7 @@ describe("NodemailerEmailProvider", () => {
     const mockError = new Error("Mailbox not found")
     Object.assign(mockError, {responseCode: 550})
 
-    const sendMailSpy = jest.spyOn(emailProvider["transporter"]!, "sendMail").mockRejectedValue(mockError)
+    const sendMailSpy = jest.spyOn(transporter, "sendMail").mockRejectedValue(mockError)
 
     const email: Email = {
       to: "recipient@localhost.com",
